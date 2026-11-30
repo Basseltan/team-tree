@@ -67,28 +67,31 @@ antenna_w = 7.0;   // ceramic antenna (6.6 mm) centred on the front edge, keep c
 press_d = 3.0;     // press holes for a ballpoint refill (refills are ~2.3-2.5 mm)
 
 /* ---------- LED post ---------- */
-post_od     = 16;    // round foot, sits in the socket
-// Wires: soldered flat onto the strip's end pads, they run straight down an
-// open channel on the front of the foot, then backwards through a notch
-// under the foot and out of the socket slot towards the board.
-wire_d      = 1.8;   // channel for one wire (26 AWG silicone ~1.5 mm)
-pad_pitch   = 4;     // distance between the 3 pads (5V / DIN / GND) at the strip end
-wire_pitch  = 2;     // spacing of the wires further down (fits the 6 mm socket slot)
-notch_w     = 6;     // = wire slot in the base's post socket
-notch_h     = 5;
-post_x      = 4;     // offset towards the front (board is at the back)
+// The strip sits towards the BACK of the shade and leans slightly forward,
+// facing the front: the light then spreads more evenly over the shade.
+// The socket can't move back (the board is there), so a slanted strut leads
+// from the socket to the blade. Below the strip the strut is split; the
+// wires drop straight down through that slot onto the board.
+post_od     = 16;    // plug that sits in the socket
+plug_h      = 10;    // socket is 8 deep
+post_x      = 4;     // socket position (in front of the board)
 num_leds    = 15;    // must match kNumLeds in include/Config.h
 strip_w     = 12;
 strip_len   = num_leds * 1000 / 144;   // 15 LEDs at 144/m = 104.2
 strip_start = 30;    // bottom end of the strip (DIN) above the post bottom
-// Twist of the blade over the strip length. 0 = straight, all LEDs face the
-// front (+x). The test print showed the strip doesn't take a twist well.
-strip_twist = 0;
+// Gap between the blade's back and the shade's back wall. Measured against
+// the inner envelope of the shade (the narrowest points of the tiers, from
+// the 3MF): r ~34 at the strip bottom, r ~14.2 just below the strip top.
+shade_r_bottom = 34.0;
+shade_r_top    = 14.2;
+gap_bottom  = 20;
+gap_top     = 10;
 blade_w     = strip_w + 2;
 blade_t     = 3.5;
 groove_d    = 0.6;   // shallow groove that keeps the strip centred
 groove_w    = strip_w + 0.6;
-post_len    = strip_start + strip_len + 3;
+blade_len   = strip_len + 3;
+wire_slot_w = 9.8;   // slot in the strut below the pads (pads ~4 mm apart)
 
 /* ---------- Derived ---------- */
 R      = base_d / 2;
@@ -107,10 +110,16 @@ function btn_pos(from_left, from_usb) = [pcb_x0 + from_usb, pcb_w / 2 - from_lef
 boot_xy = btn_pos(boot_from_left, boot_from_usb);
 rst_xy  = btn_pos(rst_from_left, rst_from_usb);
 
+// blade position (base coordinates = shade coordinates in x)
+back_x0   = -(shade_r_bottom - tree_wall - gap_bottom);   // blade back at strip bottom
+back_x1   = -(shade_r_top - tree_wall - gap_top);         // ... at strip top
+tilt      = asin((back_x1 - back_x0) / strip_len);        // forward lean
+blade_x0  = back_x0 + blade_t / 2 - post_x;               // blade centre, post coords
+
 $fn = 120;
 eps = 0.01;
 
-echo(str("post length = ", post_len, " mm, strip ", strip_len, " mm"));
+echo(str("blade lean = ", tilt, " deg, bottom centre x = ", blade_x0 + post_x));
 echo(str("total height with collar = ", ledge_z + collar_h, " mm"));
 
 /* ======================= Base ======================= */
@@ -273,48 +282,33 @@ module blade_profile() {
   }
 }
 
-module wire_channels() {
-  sx = blade_t / 2 - groove_d;      // plane of the strip's back side
-  taper_z = strip_start - 12;       // wires converge from pad_pitch to wire_pitch
-  // open slot below the strip: continues the groove and narrows evenly down
-  // to notch_w (no horizontal ledge)
-  hull() {
-    translate([sx, -groove_w / 2, strip_start - eps]) cube([post_od, groove_w, 2 * eps]);
-    translate([sx, -notch_w / 2, -eps]) cube([post_od, notch_w, eps]);
-  }
-  // one round channel per wire, a little deeper than the slot
-  for (i = [-1, 0, 1]) {
-    hull() {
-      // starts in front of the strip plane, so nothing is cut under the blade
-      translate([sx + wire_d / 2, i * pad_pitch, strip_start + eps]) sphere(d = wire_d, $fn = 16);
-      translate([sx + 0.2, i * wire_pitch, taper_z]) sphere(d = wire_d, $fn = 16);
-    }
-    hull() {
-      translate([sx + 0.2, i * wire_pitch, taper_z]) sphere(d = wire_d, $fn = 16);
-      translate([sx + 0.2, i * wire_pitch, -eps]) sphere(d = wire_d, $fn = 16);
-    }
-  }
-  // notch under the foot: wires run backwards to the socket's wire slot (-x)
-  // with a 45 deg pointed roof, so it prints without a bridge
-  translate([-post_od, 0, -eps]) rotate([90, 0, 90]) linear_extrude(2 * post_od)
-    polygon([[-notch_w / 2, 0], [notch_w / 2, 0], [notch_w / 2, notch_h - notch_w / 2],
-             [0, notch_h], [-notch_w / 2, notch_h - notch_w / 2]]);
+// local frame of the blade: origin = centre of the strip's bottom end
+module blade_frame() {
+  translate([blade_x0, 0, strip_start]) rotate([0, tilt, 0]) children();
 }
 
 module post() {
-  // solid foot with open wire channels (no threading through the post)
   difference() {
-    cylinder(d = post_od, h = strip_start);
-    rotate([0, 0, strip_twist / 2]) wire_channels();
+    union() {
+      // plug for the socket
+      cylinder(d = post_od, h = plug_h + 2);
+      // key in the socket's wire slot (-x), keeps the post from turning
+      translate([-post_od / 2 - 2.3, -2.6, 0]) cube([4, 5.2, plug_h - 2]);
+      // slanted strut from the plug back to the blade (~40 deg, prints
+      // without support)
+      hull() {
+        translate([0, 0, plug_h]) cylinder(d = post_od, h = 2);
+        blade_frame() translate([-blade_t / 2, -(blade_w + 4) / 2, -4]) cube([blade_t, blade_w + 4, 4]);
+      }
+      blade_frame() translate([0, 0, -1]) linear_extrude(blade_len + 1, convexity = 4) blade_profile();
+    }
+    // slot under the strip's end pads: the wires drop straight down to the board
+    intersection() {
+      blade_frame() translate([blade_t / 2 - groove_d - 0.3, -wire_slot_w / 2, -60])
+        cube([60, wire_slot_w, 60 + eps]);
+      translate([-50, -50, plug_h + 2]) cube([100, 100, 100]);
+    }
   }
-  // twisted blade: the middle of the strip faces the front (+x)
-  translate([0, 0, strip_start - eps])
-    rotate([0, 0, strip_twist / 2])
-      linear_extrude(height = strip_len + 2 * eps, twist = strip_twist, slices = 120, convexity = 4)
-        blade_profile();
-  // short straight end above the strip
-  translate([0, 0, strip_start + strip_len])
-    rotate([0, 0, -strip_twist / 2]) linear_extrude(height = 3) blade_profile();
 }
 
 /* ======================= Preview ======================= */
