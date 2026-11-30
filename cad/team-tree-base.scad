@@ -276,12 +276,12 @@ module blade_profile() {
 module wire_channels() {
   sx = blade_t / 2 - groove_d;      // plane of the strip's back side
   taper_z = strip_start - 12;       // wires converge from pad_pitch to wire_pitch
-  // open slot below the strip: continues the groove, then narrows to notch_w
+  // open slot below the strip: continues the groove and narrows evenly down
+  // to notch_w (no horizontal ledge)
   hull() {
-    translate([sx, -groove_w / 2, taper_z]) cube([post_od, groove_w, strip_start - taper_z + eps]);
-    translate([sx, -notch_w / 2, taper_z - 4]) cube([post_od, notch_w, eps]);
+    translate([sx, -groove_w / 2, strip_start - eps]) cube([post_od, groove_w, 2 * eps]);
+    translate([sx, -notch_w / 2, -eps]) cube([post_od, notch_w, eps]);
   }
-  translate([sx, -notch_w / 2, -eps]) cube([post_od, notch_w, taper_z - 4 + 2 * eps]);
   // one round channel per wire, a little deeper than the slot
   for (i = [-1, 0, 1]) {
     hull() {
