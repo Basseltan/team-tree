@@ -273,9 +273,13 @@ void connectMqtt() {
 
 String apName() { return "Team-Tree-" + gDeviceId.substring(gDeviceId.length() - 4); }
 
-// Many ESP32-C3 Super Mini boards have a poorly matched antenna; at full TX
-// power clients fail to associate. A reduced TX power makes WiFi reliable.
-void applyTxPower() { WiFi.setTxPower(WIFI_POWER_8_5dBm); }
+// Many ESP32-C3 Super Mini boards have a poorly matched antenna: at full TX
+// power phones fail to associate with the config portal, so the portal runs
+// at 8.5 dBm. As a station that is too weak, though: reboot tests against
+// the router showed the fewest rejected attempts at 15 dBm.
+void applyTxPower() {
+  WiFi.setTxPower(gWm.getConfigPortalActive() ? WIFI_POWER_8_5dBm : WIFI_POWER_15dBm);
+}
 
 void startPortal() {
   Serial.printf("[wifi] config portal '%s' opened\n", apName().c_str());
@@ -329,6 +333,10 @@ void setupWifi() {
     connected = gWm.autoConnect(apName().c_str());  // opens the portal
   }
   applyTxPower();  // the AP may have been (re)started
+  // Modem sleep causes interrupt latency spikes that can disturb the LED
+  // signal (same setting as in the QLock project). USB powered, so the
+  // extra current doesn't matter.
+  WiFi.setSleep(false);
   if (connected) {
     Serial.printf("[wifi] connected, IP %s\n", WiFi.localIP().toString().c_str());
   } else {
@@ -338,7 +346,9 @@ void setupWifi() {
 
 void maintainWifi() {
   gWm.process();
-  gPortalActive = gWm.getConfigPortalActive();
+  bool portal = gWm.getConfigPortalActive();
+  if (portal != gPortalActive) applyTxPower();  // back to station power when it closes
+  gPortalActive = portal;
 
   if (WiFi.status() == WL_CONNECTED) return;
   if (gPortalActive || !gWm.getWiFiIsSaved()) return;
