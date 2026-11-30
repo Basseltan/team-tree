@@ -75,8 +75,12 @@ const TreeEffects = (() => {
         break;
       case 'breathe': {
         const period = scaledPeriod(4000, speed);
-        const level = 40 + scale8(sin8(phase8(now, period) - 64), 215);
-        leds.fill(nscale8Video(at(cycleIndex(now, period)), level));
+        const f = phase8(now, period);
+        const level = 40 + scale8(sin8(f - 64), 215);
+        const idx = cycleIndex(now, period);
+        let c = at(idx);
+        if (f >= 224) c = blend(c, at(idx + 1), (f - 224) * 8 + 7);
+        leds.fill(nscale8Video(c, level));
         break;
       }
       case 'fade': {
@@ -92,14 +96,27 @@ const TreeEffects = (() => {
       }
       case 'chase': {
         const step = scaledPeriod(150, speed);
-        const pos = cycleIndex(now, step) % count;
-        const lap = cycleIndex(now, step * count);
+        const headQ = Math.floor((now * 256) / step);
+        const lapLen = count * 256;
         const background = nscale8Video(n > 1 ? colors[0] : BLACK, 130);
-        const head = n > 1 ? colors[1 + (lap % (n - 1))] : colors[0];
-        const tail = [255, 190, 120];
+        const tail = [255, 190, 120, 0];
         for (let i = 0; i < count; i++) {
-          const dist = (pos + count - i) % count;
-          leds[i] = dist < tail.length ? blend(background, head, tail[dist]) : background;
+          const a = headQ - i * 256;
+          let lap = Math.floor(a / lapLen);
+          let d = a - lap * lapLen;
+          if (d >= lapLen - 256) {
+            d -= lapLen;
+            lap++;
+          }
+          let level;
+          if (d < 0) {
+            level = Math.floor(((256 + d) * 255) / 256);
+          } else {
+            const k = d >> 8;
+            level = k < 3 ? lerp8by8(tail[k], tail[k + 1], d & 0xff) : 0;
+          }
+          const head = n > 1 ? colors[1 + (lap % (n - 1))] : colors[0];
+          leds[i] = blend(background, head, level);
         }
         break;
       }
