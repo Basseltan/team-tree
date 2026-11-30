@@ -45,6 +45,7 @@ namespace {
 
 constexpr time_t kValidTimeThreshold = 1700000000;  // 2023-11, "clock is set"
 constexpr uint32_t kWifiRetryIntervalMs = 30000;
+constexpr uint32_t kWifiConnectTimeoutMs = 45000;  // at boot, before the portal opens
 constexpr uint32_t kPortalTimeoutSec = 180;
 constexpr uint32_t kPortalHoldMs = 2000;
 
@@ -284,6 +285,11 @@ void startPortal() {
 }
 
 void setupWifi() {
+  WiFi.onEvent(
+      [](WiFiEvent_t, WiFiEventInfo_t info) {
+        Serial.printf("[wifi] disconnected, reason %u\n", info.wifi_sta_disconnected.reason);
+      },
+      ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   WiFi.mode(WIFI_STA);
   applyTxPower();
   WiFi.setHostname(gDeviceId.c_str());
@@ -300,8 +306,29 @@ void setupWifi() {
   // Without saved WiFi the portal must stay open until someone configures it.
   gWm.setConfigPortalTimeout(gWm.getWiFiIsSaved() ? kPortalTimeoutSec : 0);
 
-  bool connected = gWm.autoConnect(apName().c_str());
-  applyTxPower();  // the AP may have been (re)started inside autoConnect()
+  bool connected = false;
+  if (gWm.getWiFiIsSaved()) {
+    // Connect ourselves instead of via autoConnect(): right after a reset
+    // the router often rejects the first attempt (reason 202 AUTH_FAIL,
+    // then 39 TIMEOUT). WiFiManager then opens the portal at once, and the
+    // core's auto-reconnect ignores exactly these reasons. So: retry.
+    uint32_t start = millis();
+    while (!connected && millis() - start < kWifiConnectTimeoutMs) {
+      WiFi.begin();
+      applyTxPower();
+      uint32_t attempt = millis();
+      while (WiFi.status() != WL_CONNECTED && millis() - attempt < 8000) delay(100);
+      connected = WiFi.status() == WL_CONNECTED;
+      if (!connected) {
+        WiFi.disconnect();
+        delay(500);
+      }
+    }
+    if (!connected) startPortal();
+  } else {
+    connected = gWm.autoConnect(apName().c_str());  // opens the portal
+  }
+  applyTxPower();  // the AP may have been (re)started
   if (connected) {
     Serial.printf("[wifi] connected, IP %s\n", WiFi.localIP().toString().c_str());
   } else {

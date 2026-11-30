@@ -6,10 +6,9 @@
 //     colours such as warm white or orange look pale and bluish on WS2812,
 //     because the LEDs respond linearly while the eye does not,
 //  2. scaled by the brightness in 16-bit precision,
-//  3. reduced back to 8 bit with ordered temporal dithering (2 extra bits,
-//     4-frame patterns). At low brightness only a handful of 8-bit levels
-//     are left; dithering between neighbouring levels at 200 fps makes
-//     fades and dim colours smoother instead of stepped.
+//  3. reduced back to 8 bit with a half-step temporal dither (alternating
+//     at 100 Hz), which doubles the resolution of dim colours and fades
+//     without visible flicker.
 #pragma once
 
 #include <FastLED.h>
