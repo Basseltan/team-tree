@@ -285,7 +285,8 @@ module wire_channels() {
   // one round channel per wire, a little deeper than the slot
   for (i = [-1, 0, 1]) {
     hull() {
-      translate([sx + 0.2, i * pad_pitch, strip_start + eps]) sphere(d = wire_d, $fn = 16);
+      // starts in front of the strip plane, so nothing is cut under the blade
+      translate([sx + wire_d / 2, i * pad_pitch, strip_start + eps]) sphere(d = wire_d, $fn = 16);
       translate([sx + 0.2, i * wire_pitch, taper_z]) sphere(d = wire_d, $fn = 16);
     }
     hull() {
@@ -294,7 +295,10 @@ module wire_channels() {
     }
   }
   // notch under the foot: wires run backwards to the socket's wire slot (-x)
-  translate([-post_od, -notch_w / 2, -eps]) cube([2 * post_od, notch_w, notch_h]);
+  // with a 45 deg pointed roof, so it prints without a bridge
+  translate([-post_od, 0, -eps]) rotate([90, 0, 90]) linear_extrude(2 * post_od)
+    polygon([[-notch_w / 2, 0], [notch_w / 2, 0], [notch_w / 2, notch_h - notch_w / 2],
+             [0, notch_h], [-notch_w / 2, notch_h - notch_w / 2]]);
 }
 
 module post() {
