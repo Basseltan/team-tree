@@ -49,9 +49,15 @@ State payload:
 {"mode":"twinkle","colors":["#ff0000","#ffffff"],"speed":5,"brightness":80,"by":"Anna"}
 ```
 
-- `mode`: `off`, `solid`, `breathe`, `fade`, `rainbow`, `chase`, `twinkle`
+- `mode`: `off`, `solid`, `breathe`, `fade`, `rainbow`, `chase`, `twinkle`,
+  `candle`
 - `colors`: 1-6 hex colours (ignored by `rainbow`)
 - `speed`: 1-10, `brightness`: 0-100
+
+Colours are perceptual, i.e. they look on the LEDs like they look on screen:
+the firmware applies gamma 2.8 per channel (like WLED), scales the
+brightness in 16 bit and dithers back to 8 bit at 200 fps
+([src/LedOutput.cpp](src/LedOutput.cpp)), so dim fades stay smooth.
 
 ## Web app (smartphone remote)
 

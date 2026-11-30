@@ -28,6 +28,7 @@
 #include "BoardPins.h"
 #include "Config.h"
 #include "Effects.h"
+#include "LedOutput.h"
 #include "Ota.h"
 #include "TreeState.h"
 
@@ -48,7 +49,8 @@ constexpr uint32_t kPortalTimeoutSec = 180;
 constexpr uint32_t kPortalHoldMs = 2000;
 
 // ---- Shared between loop task and LED task -------------------------------
-CRGB gLeds[kNumLeds];
+CRGB gFrame[kNumLeds];  // effect output (perceptual colours)
+CRGB gLeds[kNumLeds];   // values sent to the strip (see LedOutput.h)
 TreeState gState;
 SemaphoreHandle_t gStateMutex = nullptr;
 volatile bool gLocalOff = false;
@@ -120,22 +122,22 @@ void ledTask(void*) {
     uint8_t brightness;
     if (ota >= 0) {
       uint16_t lit = kNumLeds * ota / 100;
-      for (uint16_t i = 0; i < kNumLeds; i++) gLeds[i] = i < lit ? CRGB::Green : CRGB::Black;
+      for (uint16_t i = 0; i < kNumLeds; i++) gFrame[i] = i < lit ? CRGB::Green : CRGB::Black;
       brightness = 80;
     } else if (gLocalOff) {
-      fill_solid(gLeds, kNumLeds, CRGB::Black);
+      fill_solid(gFrame, kNumLeds, CRGB::Black);
       brightness = 0;
     } else {
       TreeState s = getState();
-      renderEffect(s, gLeds, kNumLeds, epochMs());
+      renderEffect(s, gFrame, kNumLeds, epochMs());
       brightness = map(s.brightness, 0, 100, 0, 255);
     }
     if (gPortalActive && ota < 0) {
       // Blink the last LED blue while the config portal is open.
-      gLeds[kNumLeds - 1] = (millis() / 500) % 2 ? CRGB::Blue : CRGB::Black;
+      gFrame[kNumLeds - 1] = (millis() / 500) % 2 ? CRGB::Blue : CRGB::Black;
       brightness = max<uint8_t>(brightness, 60);
     }
-    FastLED.setBrightness(brightness);
+    ledOutput(gFrame, gLeds, kNumLeds, brightness);
     FastLED.show();
     vTaskDelayUntil(&lastWake, pdMS_TO_TICKS(kFrameIntervalMs));
   }
@@ -390,6 +392,9 @@ void setup() {
 
   FastLED.addLeds<WS2812B, PIN_LED_DATA, GRB>(gLeds, kNumLeds);
   FastLED.setMaxPowerInVoltsAndMilliamps(5, kMaxMilliamps);
+  // Brightness and dithering are done in ledOutput().
+  FastLED.setBrightness(255);
+  FastLED.setDither(DISABLE_DITHER);
   FastLED.clear(true);
   xTaskCreate(ledTask, "leds", 4096, nullptr, 2, nullptr);
 

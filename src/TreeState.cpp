@@ -12,7 +12,7 @@ struct ModeEntry {
 constexpr ModeEntry kModes[] = {
     {"off", Mode::Off},         {"solid", Mode::Solid},     {"breathe", Mode::Breathe},
     {"fade", Mode::Fade},       {"rainbow", Mode::Rainbow}, {"chase", Mode::Chase},
-    {"twinkle", Mode::Twinkle},
+    {"twinkle", Mode::Twinkle}, {"candle", Mode::Candle},
 };
 
 bool parseHexColor(const char* text, CRGB& out) {
@@ -30,11 +30,10 @@ bool parseHexColor(const char* text, CRGB& out) {
 
 TreeState defaultTreeState() {
   TreeState s;
-  s.mode = Mode::Twinkle;
-  s.colors[0] = CRGB(0xFFB060);  // warm white
-  s.colors[1] = CRGB(0xFF0000);
-  s.colors[2] = CRGB(0x00FF20);
-  s.colorCount = 3;
+  s.mode = Mode::Candle;
+  s.colors[0] = CRGB(0xFF9329);  // candle light (~1900 K)
+  s.colors[1] = CRGB(0xFF5A08);
+  s.colorCount = 2;
   s.speed = 5;
   s.brightness = 60;
   return s;

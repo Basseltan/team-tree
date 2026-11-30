@@ -6,7 +6,7 @@
 
 #include <FastLED.h>
 
-enum class Mode : uint8_t { Off, Solid, Breathe, Fade, Rainbow, Chase, Twinkle };
+enum class Mode : uint8_t { Off, Solid, Breathe, Fade, Rainbow, Chase, Twinkle, Candle };
 
 constexpr uint8_t kMaxColors = 6;
 

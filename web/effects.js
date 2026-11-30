@@ -17,6 +17,13 @@ const TreeEffects = (() => {
     return Math.max(0, Math.min(255, 3 * ii - 2 * iii));
   };
 
+  const ease8InOutQuad = (i) => {
+    const j = i & 0x80 ? 255 - i : i;
+    const jj2 = scale8(j, j) << 1;
+    return i & 0x80 ? 255 - jj2 : jj2;
+  };
+  const lerp8by8 = (a, b, f) => (b > a ? a + scale8(b - a, f) : a - scale8(a - b, f));
+
   function hash32(x) {
     x >>>= 0;
     x ^= x >>> 16;
@@ -44,7 +51,7 @@ const TreeEffects = (() => {
   }
 
   const BLACK = [0, 0, 0];
-  const WARM_SPARKLE = [0xff, 0xf4, 0xe0];
+  const WARM_SPARKLE = [0xff, 0xb4, 0x6b];  // ~3000 K
 
   function hexToRgb(hex) {
     const v = parseInt(String(hex).replace('#', ''), 16);
@@ -68,7 +75,7 @@ const TreeEffects = (() => {
         break;
       case 'breathe': {
         const period = scaledPeriod(4000, speed);
-        const level = 20 + scale8(sin8(phase8(now, period) - 64), 235);
+        const level = 40 + scale8(sin8(phase8(now, period) - 64), 215);
         leds.fill(nscale8Video(at(cycleIndex(now, period)), level));
         break;
       }
@@ -87,12 +94,28 @@ const TreeEffects = (() => {
         const step = scaledPeriod(150, speed);
         const pos = cycleIndex(now, step) % count;
         const lap = cycleIndex(now, step * count);
-        const background = nscale8Video(n > 1 ? colors[0] : BLACK, 40);
+        const background = nscale8Video(n > 1 ? colors[0] : BLACK, 130);
         const head = n > 1 ? colors[1 + (lap % (n - 1))] : colors[0];
-        const tail = [255, 110, 40];
+        const tail = [255, 190, 120];
         for (let i = 0; i < count; i++) {
           const dist = (pos + count - i) % count;
           leds[i] = dist < tail.length ? blend(background, head, tail[dist]) : background;
+        }
+        break;
+      }
+      case 'candle': {
+        const step = scaledPeriod(160, speed);
+        const bright = colors[0];
+        const dim = n > 1 ? colors[1] : colors[0];
+        for (let i = 0; i < count; i++) {
+          const local = now + (hash32(Math.imul(i, 7919)) % step);
+          const k = cycleIndex(local, step);
+          const f = phase8(local, step);
+          const seed = Math.imul(i + 1, 40503);
+          const a = hash32(Math.imul(k, 2654435761) ^ seed) >>> 24;
+          const b = hash32(Math.imul((k + 1) >>> 0, 2654435761) ^ seed) >>> 24;
+          const v = lerp8by8(a, b, ease8InOutQuad(f));
+          leds[i] = nscale8Video(blend(dim, bright, v), 140 + scale8(v, 115));
         }
         break;
       }
@@ -105,7 +128,7 @@ const TreeEffects = (() => {
           const slotIdx = cycleIndex(local, slot);
           const within = local % slot;
           const r = hash32(Math.imul(slotIdx, 2654435761) ^ Math.imul(i + 1, 40503));
-          const base = nscale8Video(at(i), 70);
+          const base = nscale8Video(at(i), 160);
           if (r % 3 === 0) {
             const env = Math.min(255, Math.floor(((within < half ? within : slot - within) * 255) / half));
             const sparkle = n > 1 ? at(r >>> 8) : WARM_SPARKLE;

@@ -38,7 +38,8 @@ void renderSolid(const TreeState& s, CRGB* leds, uint16_t count) {
 void renderBreathe(const TreeState& s, CRGB* leds, uint16_t count, int64_t now) {
   uint32_t period = scaledPeriod(4000, s.speed);
   // Start at the dark point of the sine so the colour switches while dim.
-  uint8_t level = 20 + scale8(sin8(phase8(now, period) - 64), 235);
+  // (Levels are perceptual; the output stage applies gamma.)
+  uint8_t level = 40 + scale8(sin8(phase8(now, period) - 64), 215);
   CRGB c = colorAt(s, cycleIndex(now, period));
   c.nscale8_video(level);
   fill_solid(leds, count, c);
@@ -65,9 +66,9 @@ void renderChase(const TreeState& s, CRGB* leds, uint16_t count, int64_t now) {
   // With >1 colour: first colour is the background, the head cycles through
   // the remaining colours lap by lap.
   CRGB background = s.colorCount > 1 ? s.colors[0] : CRGB::Black;
-  background.nscale8_video(40);
+  background.nscale8_video(130);
   CRGB head = s.colorCount > 1 ? s.colors[1 + lap % (s.colorCount - 1)] : s.colors[0];
-  constexpr uint8_t kTail[] = {255, 110, 40};
+  constexpr uint8_t kTail[] = {255, 190, 120};
   for (uint16_t i = 0; i < count; i++) {
     uint32_t dist = (pos + count - i) % count;
     leds[i] = dist < sizeof(kTail) ? blend(background, head, kTail[dist]) : background;
@@ -84,16 +85,37 @@ void renderTwinkle(const TreeState& s, CRGB* leds, uint16_t count, int64_t now) 
     uint32_t r = hash32(slotIdx * 2654435761U ^ (i + 1) * 40503U);
 
     CRGB base = colorAt(s, i);
-    base.nscale8_video(70);
+    base.nscale8_video(160);
     if (r % 3 == 0) {
       // Triangle envelope 0 -> 255 -> 0 across the slot.
       uint32_t half = slot / 2;
       uint8_t env = within < half ? within * 255 / half : (slot - within) * 255 / half;
-      CRGB sparkle = s.colorCount > 1 ? colorAt(s, r >> 8) : CRGB(0xFFF4E0);
+      CRGB sparkle = s.colorCount > 1 ? colorAt(s, r >> 8) : CRGB(0xFFB46B);  // ~3000 K
       leds[i] = blend(base, sparkle, env);
     } else {
       leds[i] = base;
     }
+  }
+}
+
+// Flickering candles: every LED follows its own smooth random curve. When
+// it dims, it also shifts from the first colour towards the second (a
+// candle gets redder when the flame shrinks).
+void renderCandle(const TreeState& s, CRGB* leds, uint16_t count, int64_t now) {
+  uint32_t step = scaledPeriod(160, s.speed);
+  const CRGB& bright = s.colors[0];
+  const CRGB& dim = s.colorCount > 1 ? s.colors[1] : s.colors[0];
+  for (uint16_t i = 0; i < count; i++) {
+    int64_t local = now + hash32(i * 7919U) % step;
+    uint32_t k = cycleIndex(local, step);
+    uint8_t f = phase8(local, step);
+    uint32_t seed = (i + 1) * 40503U;
+    uint8_t a = hash32(k * 2654435761U ^ seed) >> 24;
+    uint8_t b = hash32((k + 1) * 2654435761U ^ seed) >> 24;
+    uint8_t n = lerp8by8(a, b, ease8InOutQuad(f));
+    CRGB c = blend(dim, bright, n);
+    c.nscale8_video(140 + scale8(n, 115));
+    leds[i] = c;
   }
 }
 
@@ -125,6 +147,9 @@ void renderEffect(const TreeState& state, CRGB* leds, uint16_t count, int64_t no
       break;
     case Mode::Twinkle:
       renderTwinkle(state, leds, count, nowMs);
+      break;
+    case Mode::Candle:
+      renderCandle(state, leds, count, nowMs);
       break;
   }
 }

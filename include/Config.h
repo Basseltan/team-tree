@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-#define FW_VERSION "1.1.0"
+#define FW_VERSION "1.2.0"
 
 constexpr uint16_t kNumLeds = 15;
 
@@ -11,7 +11,9 @@ constexpr uint16_t kNumLeds = 15;
 // would draw ~900 mA; FastLED scales brightness down to stay below this.
 constexpr uint32_t kMaxMilliamps = 400;
 
-constexpr uint32_t kFrameIntervalMs = 20;  // 50 fps
+// 200 fps: the temporal dithering in ledOutput() needs a high frame rate to
+// be invisible (15 LEDs take ~0.5 ms to send).
+constexpr uint32_t kFrameIntervalMs = 5;
 
 // MQTT topics.
 #define TOPIC_STATE "team-tree/state"

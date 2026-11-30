@@ -22,19 +22,28 @@ const MODES = [
   { id: 'rainbow', label: 'Regenbogen', colors: false, speed: true },
   { id: 'chase', label: 'Lauflicht', colors: true, speed: true, hint: 'Erste Farbe = Hintergrund, die weiteren laufen nacheinander um den Baum.' },
   { id: 'twinkle', label: 'Funkeln', colors: true, speed: true, hint: 'Grundfarben mit Funkeln. Bei einer Farbe funkelt es warmweiß.' },
+  { id: 'candle', label: 'Kerzen', colors: true, speed: true, hint: 'Jede LED flackert wie eine Kerze. Erste Farbe = helle Flamme, zweite Farbe = kleine Flamme.' },
 ];
 
+// Colours are perceptual (as picked); the trees apply gamma like WLED, so
+// these look the same on the LEDs as on screen. Warm whites follow the
+// usual colour-temperature values (1900 K candle, 2700-3000 K warm white).
 const PRESETS = [
-  { label: 'Weihnachten', state: { mode: 'twinkle', colors: ['#ff0000', '#00c020', '#ffb060'], speed: 5 } },
-  { label: 'Kerzenschein', state: { mode: 'twinkle', colors: ['#ff8a20'], speed: 3 } },
-  { label: 'Winter', state: { mode: 'twinkle', colors: ['#2050ff', '#ffffff', '#80c0ff'], speed: 4 } },
-  { label: 'Goldlauf', state: { mode: 'chase', colors: ['#003000', '#ff0000', '#ffd700'], speed: 6 } },
-  { label: 'Kamin', state: { mode: 'fade', colors: ['#ff3000', '#ff8000', '#c01000'], speed: 6 } },
+  { label: 'Kerzenschein', state: { mode: 'candle', colors: ['#ff9329', '#ff5a08'], speed: 5 } },
+  { label: 'Kamin', state: { mode: 'candle', colors: ['#ff6a00', '#d01800'], speed: 8 } },
+  { label: 'Warmweiß', state: { mode: 'solid', colors: ['#ffa957'], speed: 5 } },
+  { label: 'Sternenhimmel', state: { mode: 'twinkle', colors: ['#ff8a20'], speed: 4 } },
+  { label: 'Glut', state: { mode: 'breathe', colors: ['#ff5000', '#c81400'], speed: 3 } },
+  { label: 'Bernstein', state: { mode: 'fade', colors: ['#ffa000', '#ff5000', '#ff7a1a'], speed: 3 } },
+  { label: 'Glühwein', state: { mode: 'breathe', colors: ['#b00020', '#ff3000'], speed: 3 } },
+  { label: 'Sonnenuntergang', state: { mode: 'fade', colors: ['#ff4000', '#ff0040', '#ff9000'], speed: 3 } },
+  { label: 'Weihnachten', state: { mode: 'twinkle', colors: ['#ff0000', '#00b020', '#ff9329'], speed: 5 } },
+  { label: 'Goldlauf', state: { mode: 'chase', colors: ['#5a1a00', '#ffb000', '#ff6a00'], speed: 6 } },
+  { label: 'Winter', state: { mode: 'twinkle', colors: ['#1030ff', '#40a0ff', '#ffffff'], speed: 4 } },
   { label: 'Regenbogen', state: { mode: 'rainbow', colors: ['#ffffff'], speed: 5 } },
-  { label: 'Ruhepuls', state: { mode: 'breathe', colors: ['#ffb060', '#ff4060'], speed: 3 } },
 ];
 
-const DEFAULT_STATE = { mode: 'twinkle', colors: ['#ffb060', '#ff0000', '#00ff20'], speed: 5, brightness: 60 };
+const DEFAULT_STATE = { mode: 'candle', colors: ['#ff9329', '#ff5a08'], speed: 5, brightness: 60 };
 const MAX_COLORS = 6;
 
 const $ = (id) => document.getElementById(id);
