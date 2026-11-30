@@ -68,7 +68,14 @@ press_d = 3.0;     // press holes for a ballpoint refill (refills are ~2.3-2.5 m
 
 /* ---------- LED post ---------- */
 post_od     = 16;    // round foot, sits in the socket
-post_id     = 11.6;
+// Wires: soldered flat onto the strip's end pads, they run straight down an
+// open channel on the front of the foot, then backwards through a notch
+// under the foot and out of the socket slot towards the board.
+wire_d      = 1.8;   // channel for one wire (26 AWG silicone ~1.5 mm)
+pad_pitch   = 4;     // distance between the 3 pads (5V / DIN / GND) at the strip end
+wire_pitch  = 2;     // spacing of the wires further down (fits the 6 mm socket slot)
+notch_w     = 6;     // = wire slot in the base's post socket
+notch_h     = 5;
 post_x      = 4;     // offset towards the front (board is at the back)
 num_leds    = 15;    // must match kNumLeds in include/Config.h
 strip_w     = 12;
@@ -266,16 +273,35 @@ module blade_profile() {
   }
 }
 
+module wire_channels() {
+  sx = blade_t / 2 - groove_d;      // plane of the strip's back side
+  taper_z = strip_start - 12;       // wires converge from pad_pitch to wire_pitch
+  // open slot below the strip: continues the groove, then narrows to notch_w
+  hull() {
+    translate([sx, -groove_w / 2, taper_z]) cube([post_od, groove_w, strip_start - taper_z + eps]);
+    translate([sx, -notch_w / 2, taper_z - 4]) cube([post_od, notch_w, eps]);
+  }
+  translate([sx, -notch_w / 2, -eps]) cube([post_od, notch_w, taper_z - 4 + 2 * eps]);
+  // one round channel per wire, a little deeper than the slot
+  for (i = [-1, 0, 1]) {
+    hull() {
+      translate([sx + 0.2, i * pad_pitch, strip_start + eps]) sphere(d = wire_d, $fn = 16);
+      translate([sx + 0.2, i * wire_pitch, taper_z]) sphere(d = wire_d, $fn = 16);
+    }
+    hull() {
+      translate([sx + 0.2, i * wire_pitch, taper_z]) sphere(d = wire_d, $fn = 16);
+      translate([sx + 0.2, i * wire_pitch, -eps]) sphere(d = wire_d, $fn = 16);
+    }
+  }
+  // notch under the foot: wires run backwards to the socket's wire slot (-x)
+  translate([-post_od, -notch_w / 2, -eps]) cube([2 * post_od, notch_w, notch_h]);
+}
+
 module post() {
-  // round, hollow foot; the wires run down inside it
+  // solid foot with open wire channels (no threading through the post)
   difference() {
     cylinder(d = post_od, h = strip_start);
-    translate([0, 0, -eps]) cylinder(d = post_id, h = strip_start - 2);
-    // wire entry next to the strip's bottom end (DIN), in front of the blade
-    rotate([0, 0, strip_twist / 2]) translate([blade_t / 2 + 2.6, 0, strip_start - 4])
-      cylinder(d = 4, h = 5, $fn = 24);
-    // wire exit at the bottom, aligned with the socket slot (-x)
-    translate([-post_od, -3, -eps]) cube([post_od, 6, 6]);
+    rotate([0, 0, strip_twist / 2]) wire_channels();
   }
   // twisted blade: the middle of the strip faces the front (+x)
   translate([0, 0, strip_start - eps])
