@@ -24,8 +24,12 @@ $tag = "v$version"
 Write-Host "== Team-Tree $version =="
 
 if ($Publish) {
+  # Windows PowerShell turns native stderr into errors; "not found" is expected.
+  $ErrorActionPreference = 'Continue'
   gh release view $tag *> $null
-  if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists - bump FW_VERSION first." }
+  $exists = $LASTEXITCODE -eq 0
+  $ErrorActionPreference = 'Stop'
+  if ($exists) { throw "Release $tag already exists - bump FW_VERSION first." }
 }
 
 & $pio run -e team-tree-release
