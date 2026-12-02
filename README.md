@@ -22,7 +22,8 @@ first LED flickers, power only that LED through a 1N4148 diode (~4.3 V) so
 
 1. `cp include/secrets.example.h include/secrets.h` and fill in the broker
    address and the `tree` user credentials.
-2. `pio run -t upload`
+2. `pio run -e team-tree -t upload` - this USB build stores the broker
+   credentials in the tree's NVS (namespace `broker`, kept on factory reset).
 3. Connect to the WiFi `Team-Tree-xxxx` and configure WiFi (and optionally the
    tree's name / MQTT settings) in the captive portal. The last LED blinks
    blue while the portal is open.
@@ -33,7 +34,7 @@ first LED flickers, power only that LED through a 1N4148 diode (~4.3 V) so
 |---|---|
 | short | LEDs on/off (local only) |
 | hold 2-5 s | open config portal (e.g. to change WiFi) |
-| hold >= 5 s | factory reset (WiFi + settings) |
+| hold >= 5 s | factory reset (WiFi, name, last state; broker credentials stay) |
 
 ## MQTT topics
 
@@ -78,9 +79,26 @@ with [src/Effects.cpp](src/Effects.cpp).
 
 ## OTA update
 
-1. Bump `FW_VERSION` in [include/Config.h](include/Config.h), build.
-2. Upload `.pio/build/team-tree/firmware.bin` somewhere reachable via HTTPS
-   (e.g. a GitHub release asset).
-3. `sha256sum .pio/build/team-tree/firmware.bin`
-4. Publish the retained OTA message. Trees download the image, verify the
-   SHA-256 and restart. The LEDs show a green progress bar meanwhile.
+OTA images are public GitHub release assets, so they are built without
+credentials (env `team-tree-release`, `-DTREE_RELEASE_BUILD`). Trees use the
+credentials stored in NVS by their USB build - **every tree must have been
+flashed via USB with >= 1.2.5 once** before it receives an OTA image.
+
+1. Bump `FW_VERSION` in [include/Config.h](include/Config.h), commit and push.
+2. `powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Publish`
+   builds the image, checks that it doesn't contain the broker password,
+   creates the GitHub release `v<version>` and prints the OTA message.
+   Without `-Publish` it only builds and prints.
+3. Publish that message **as `admin`**, retained, on `team-tree/ota`. Each tree
+   with a different version downloads the image, verifies the SHA-256 and
+   restarts; the LEDs show a green progress bar meanwhile. Trees that are
+   offline update when they come back. A failed version is not retried until
+   the next reboot.
+
+Broker ACL (EMQX, whitelist via an "All Users" rule `#` deny):
+
+| User | Rules |
+|---|---|
+| `tree` | publish `team-tree/status/#`, subscribe `team-tree/state`, `team-tree/ota` |
+| `remote` | subscribe `team-tree/status/#`, publish+subscribe `team-tree/state` |
+| `admin` | publish+subscribe `team-tree/status/#`, `team-tree/state`, publish `team-tree/ota` |

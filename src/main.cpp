@@ -10,7 +10,12 @@
 // - Pull-based OTA via TOPIC_OTA
 //
 // BOOT button: short press = LEDs on/off, hold 2-5 s = open config portal,
-// hold >= 5 s = factory reset (WiFi + settings).
+// hold >= 5 s = factory reset (WiFi + settings; broker credentials stay).
+//
+// Broker credentials live in their own NVS namespace ("broker"). USB builds
+// compile them in from include/secrets.h and write them there; release builds
+// (env team-tree-release, used for OTA images that are published on GitHub)
+// contain no credentials at all and rely on what is already stored.
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
@@ -32,10 +37,16 @@
 #include "Ota.h"
 #include "TreeState.h"
 
+#ifdef TREE_RELEASE_BUILD
+// Public OTA image: no credentials compiled in.
+#define MQTT_DEFAULT_PORT 8883
+#else
 #if __has_include("secrets.h")
 #include "secrets.h"
+#define TREE_HAS_SECRETS 1
 #else
 #error "Copy include/secrets.example.h to include/secrets.h and fill in the broker credentials"
+#endif
 #endif
 
 // Embedded via board_build.embed_txtfiles (NUL-terminated).
@@ -58,7 +69,8 @@ volatile bool gLocalOff = false;
 volatile bool gPortalActive = false;
 
 // ---- Loop task only ------------------------------------------------------
-Preferences gPrefs;
+Preferences gPrefs;   // namespace "tree": name, last state (cleared by factory reset)
+Preferences gBroker;  // namespace "broker": MQTT credentials (survive factory reset)
 WiFiManager gWm;
 WiFiClientSecure gNet;
 PubSubClient gMqtt(gNet);
@@ -147,19 +159,49 @@ void ledTask(void*) {
 // ---- Settings -------------------------------------------------------------
 
 // Preferences::getString() logs an error for missing keys, so check first.
-String prefString(const char* key) { return gPrefs.isKey(key) ? gPrefs.getString(key, "") : String(); }
+String prefString(Preferences& prefs, const char* key) {
+  return prefs.isKey(key) ? prefs.getString(key, "") : String();
+}
+String prefString(const char* key) { return prefString(gPrefs, key); }
 
-String prefOrDefault(const char* key, const char* fallback) {
-  String value = prefString(key);
-  return value.length() > 0 ? value : String(fallback);
+#ifdef TREE_HAS_SECRETS
+uint32_t fnv1a(const String& text, uint32_t hash = 2166136261u) {
+  for (size_t i = 0; i < text.length(); i++) hash = (hash ^ static_cast<uint8_t>(text[i])) * 16777619u;
+  return hash;
+}
+#endif
+
+// Writes the compiled-in credentials to NVS - but only when they differ from
+// the ones last provisioned, so values changed in the portal survive reboots
+// until a USB build with other credentials is flashed.
+void provisionBroker() {
+  // Up to FW 1.2.4 portal values were kept in the "tree" namespace.
+  for (const char* key : {"mqtt_host", "mqtt_port", "mqtt_user", "mqtt_pass"}) {
+    if (gPrefs.isKey(key)) gPrefs.remove(key);
+  }
+#ifdef TREE_HAS_SECRETS
+  uint32_t fingerprint = fnv1a(String(MQTT_DEFAULT_HOST) + "|" + MQTT_DEFAULT_PORT + "|" +
+                               MQTT_DEFAULT_USER + "|" + MQTT_DEFAULT_PASS);
+  if (gBroker.getUInt("provisioned", 0) == fingerprint) return;
+  gBroker.putString("host", MQTT_DEFAULT_HOST);
+  gBroker.putUShort("port", MQTT_DEFAULT_PORT);
+  gBroker.putString("user", MQTT_DEFAULT_USER);
+  gBroker.putString("pass", MQTT_DEFAULT_PASS);
+  gBroker.putUInt("provisioned", fingerprint);
+  Serial.println(F("[cfg] broker credentials stored in NVS"));
+#endif
+}
+
+bool brokerConfigured() {
+  return gSettings.host.length() > 0 && gSettings.user.length() > 0 && gSettings.pass.length() > 0;
 }
 
 void loadSettings() {
   gSettings.treeName = prefString("tree_name");
-  gSettings.host = prefOrDefault("mqtt_host", MQTT_DEFAULT_HOST);
-  gSettings.port = gPrefs.getUShort("mqtt_port", MQTT_DEFAULT_PORT);
-  gSettings.user = prefOrDefault("mqtt_user", MQTT_DEFAULT_USER);
-  gSettings.pass = prefOrDefault("mqtt_pass", MQTT_DEFAULT_PASS);
+  gSettings.host = prefString(gBroker, "host");
+  gSettings.port = gBroker.getUShort("port", MQTT_DEFAULT_PORT);
+  gSettings.user = prefString(gBroker, "user");
+  gSettings.pass = prefString(gBroker, "pass");
 
   static char portText[6];
   snprintf(portText, sizeof(portText), "%u", gSettings.port);
@@ -171,11 +213,11 @@ void loadSettings() {
 
 void saveParams() {
   gPrefs.putString("tree_name", gParamName.getValue());
-  gPrefs.putString("mqtt_host", gParamHost.getValue());
+  gBroker.putString("host", gParamHost.getValue());
   int port = atoi(gParamPort.getValue());
-  if (port > 0 && port < 65536) gPrefs.putUShort("mqtt_port", port);
-  gPrefs.putString("mqtt_user", gParamUser.getValue());
-  if (strlen(gParamPass.getValue()) > 0) gPrefs.putString("mqtt_pass", gParamPass.getValue());
+  if (port > 0 && port < 65536) gBroker.putUShort("port", port);
+  gBroker.putString("user", gParamUser.getValue());
+  if (strlen(gParamPass.getValue()) > 0) gBroker.putString("pass", gParamPass.getValue());
   loadSettings();
   gMqttConfigChanged = true;
   Serial.println(F("[cfg] settings saved"));
@@ -363,7 +405,7 @@ void maintainWifi() {
 void factoryReset() {
   Serial.println(F("[btn] factory reset"));
   gWm.resetSettings();
-  gPrefs.clear();
+  gPrefs.clear();  // the "broker" namespace is kept: OTA images can't restore it
   delay(300);
   ESP.restart();
 }
@@ -422,7 +464,12 @@ void setup() {
   digitalWrite(PIN_ONBOARD_LED, HIGH);  // active-low, off
 
   gPrefs.begin("tree", false);
+  gBroker.begin("broker", false);
+  provisionBroker();
   loadSettings();
+  if (!brokerConfigured()) {
+    Serial.println(F("[cfg] no broker credentials - set them in the portal (hold BOOT 2-5 s)"));
+  }
 
   gStateMutex = xSemaphoreCreateMutex();
   loadPersistedState();
@@ -463,7 +510,7 @@ void loop() {
     }
 
     // TLS certificate validation needs a valid clock.
-    if (gTimeValid) {
+    if (gTimeValid && brokerConfigured()) {
       if (!gMqtt.connected()) {
         if (gLastMqttAttempt == 0 || millis() - gLastMqttAttempt > kMqttRetryIntervalMs) {
           gLastMqttAttempt = millis();

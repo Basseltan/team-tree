@@ -13,3 +13,6 @@ cad/reference/
 
 # Local slicer exports (contain local paths)
 cad/*.pdf
+
+# Release images built by scripts/release.ps1
+dist/
