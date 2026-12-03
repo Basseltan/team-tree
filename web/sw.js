@@ -1,6 +1,6 @@
 // Minimal offline shell: serve cached files immediately and refresh the cache
 // in the background (stale-while-revalidate). Bump CACHE to force an update.
-const CACHE = 'team-tree-v4';
+const CACHE = 'team-tree-v5';
 const ASSETS = [
   './',
   './index.html',

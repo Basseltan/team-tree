@@ -35,7 +35,9 @@ const PRESETS = [
   { label: 'Sternenhimmel', state: { mode: 'twinkle', colors: ['#ff8a20'], speed: 4 } },
   { label: 'Glut', state: { mode: 'breathe', colors: ['#ff5000', '#c81400'], speed: 3 } },
   { label: 'Bernstein', state: { mode: 'fade', colors: ['#ffa000', '#ff5000', '#ff7a1a'], speed: 3 } },
-  { label: 'Glühwein', state: { mode: 'breathe', colors: ['#b00020', '#ff3000'], speed: 3 } },
+  // Vaillant green (#00917e, logo fill on vaillant.de) with a white light
+  // running up the tree like the white hare on the green logo.
+  { label: 'Vaillant', state: { mode: 'chase', colors: ['#00917e', '#ffffff'], speed: 4 } },
   { label: 'Sonnenuntergang', state: { mode: 'fade', colors: ['#ff4000', '#ff0040', '#ff9000'], speed: 3 } },
   { label: 'Weihnachten', state: { mode: 'twinkle', colors: ['#ff0000', '#00b020', '#ff9329'], speed: 5 } },
   { label: 'Goldlauf', state: { mode: 'chase', colors: ['#5a1a00', '#ffb000', '#ff6a00'], speed: 6 } },

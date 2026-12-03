@@ -9,6 +9,10 @@
 //              (144/m, 12 mm). A 12 mm strip cannot be wound as a helix
 //              around a thin post (it would have to bend across its width),
 //              but it twists easily along its length.
+//   wedge    - locks the front latch on posts printed before the latch lock
+//              (see latch_lock()): pushed in between latch arm and post
+//              socket after the board is in, so plugging in the USB cable
+//              can't push the board against the arm and break it
 //   collar_test - only the ledge + collar of the base, to check the fit
 //                 in the shade before printing the whole base
 //   assembly - preview with a dummy board and the post in place
@@ -272,6 +276,67 @@ module collar_test() {
   }
 }
 
+/* ======================= Latch wedge ======================= */
+
+// The latch arm has to flex for snapping the board in, so on its own it is
+// a weak stop: plugging in the USB cable pushes the board forward and broke
+// it. The wedge fills the 2.5-2.8 mm gap between the arm and the socket (or
+// the post's key) and turns the arm into a rigid stop. It hangs on the
+// socket rim with a flange (the floor under the arm is slotted) and its
+// socket side is a cone: it gets thicker towards the top, so pressing it
+// in clamps it.
+wedge_y0    = -6.5;
+wedge_y1    = latch_y0 + latch_len - 2;   // ends short of the arm's free end
+wedge_z0    = floor_t + 1;
+socket_r    = (post_od + 5) / 2;
+socket_top  = floor_t + 8;
+wedge_x0    = latch_x + latch_t + 0.1;    // flat face against the arm
+wedge_taper = 0.35;                        // extra clearance at the bottom
+wedge_tab_h = 5;                           // grip to pull it out again
+
+module wedge() {
+  difference() {
+    union() {
+      // body
+      translate([wedge_x0, wedge_y0, wedge_z0])
+        cube([8, wedge_y1 - wedge_y0, socket_top - wedge_z0]);
+      // flange on the socket rim
+      translate([wedge_x0, wedge_y0, socket_top])
+        cube([post_x - wedge_x0, wedge_y1 - wedge_y0, 1.2]);  // trimmed by the plug cut
+      // grip tab
+      translate([wedge_x0, -3, socket_top]) cube([1.6, 6, 1.2 + wedge_tab_h]);
+    }
+    // socket outside: cone, tight at the top, loose at the bottom
+    translate([post_x, 0, wedge_z0 - eps])
+      cylinder(r1 = socket_r + wedge_taper, r2 = socket_r, h = socket_top - wedge_z0 + 2 * eps);
+    // post plug above the socket
+    translate([post_x, 0, socket_top - eps]) cylinder(r = post_od / 2 + 0.3, h = 20);
+    // the post's key, whose corners stick out of the socket a little
+    translate([post_x - post_od / 2 - 2.3 - 0.25, -2.6 - 0.25, wedge_z0 - 1])
+      cube([4, 5.2 + 0.5, socket_top - wedge_z0 + 1]);
+  }
+}
+
+// Same job as the wedge, but part of the post (base coordinates): the post's
+// key is extended to fill the gap behind the latch arm, so inserting the post
+// locks the board. Bottom edge chamfered as lead-in.
+lock_gap = 0.15;   // play between lock and latch arm
+
+module latch_lock() {
+  x0 = latch_x + latch_t + lock_gap;
+  difference() {
+    hull() {
+      translate([x0 + 0.8, wedge_y0, floor_t]) cube([7 - 0.8, wedge_y1 - wedge_y0, eps]);
+      translate([x0, wedge_y0, floor_t + 1.2]) cube([7, wedge_y1 - wedge_y0, socket_top - floor_t - 1.2]);
+    }
+    // socket wall (the lock reaches into the socket only through its slot)
+    translate([post_x, 0, floor_t - 1]) difference() {
+      cylinder(r = socket_r + 0.2, h = socket_top - floor_t + 1 + eps);
+      translate([-socket_r - 1, -2.6, -1]) cube([socket_r + 1, 5.2, 20]);
+    }
+  }
+}
+
 /* ======================= LED post ======================= */
 
 module blade_profile() {
@@ -294,6 +359,8 @@ module post() {
       cylinder(d = post_od, h = plug_h + 2);
       // key in the socket's wire slot (-x), keeps the post from turning
       translate([-post_od / 2 - 2.3, -2.6, 0]) cube([4, 5.2, plug_h - 2]);
+      // ...extended behind the base's latch arm
+      translate([-post_x, 0, -floor_t]) latch_lock();
       // slanted strut from the plug back to the blade (~40 deg, prints
       // without support)
       hull() {
@@ -323,6 +390,8 @@ module dummy_board() {
 if (part == "base") base();
 else if (part == "post") post();
 else if (part == "collar_test") collar_test();
+else if (part == "wedge")  // printed lying on the flat face that touches the arm
+  rotate([0, -90, 0]) translate([-wedge_x0, 0, 0]) wedge();
 else if (part == "section") {  // cut through the BOOT button, for checking
   difference() {
     union() { color("WhiteSmoke") base(); dummy_board(); }
