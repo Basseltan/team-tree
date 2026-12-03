@@ -50,6 +50,20 @@ const TreeEffects = (() => {
     return [[255, t, 0], [q, 255, 0], [0, 255, t], [0, q, 255], [t, 0, 255], [255, 0, q]][i % 6];
   }
 
+  // Linear-light mixing for moving light (see mixLinear() in Effects.cpp).
+  const LINEAR = Array.from({ length: 256 }, (_, i) => Math.round(Math.pow(i / 255, 2.8) * 65535));
+  function toPerceptual(lin) {
+    if (lin === 0) return 0;
+    let p = 0;
+    for (let bit = 0x80; bit; bit >>= 1) if (LINEAR[p | bit] <= lin) p |= bit;
+    if (p < 255 && LINEAR[p + 1] - lin < lin - LINEAR[p]) p++;
+    return p;
+  }
+  const mixLinear = (bg, bgScale, head, w) => bg.map((x, k) => {
+    const b = Math.floor((LINEAR[x] * bgScale) / 255);
+    return toPerceptual(Math.floor((b * (255 - w) + LINEAR[head[k]] * w) / 255));
+  });
+
   const BLACK = [0, 0, 0];
   const WARM_SPARKLE = [0xff, 0xb4, 0x6b];  // ~3000 K
 
@@ -98,8 +112,8 @@ const TreeEffects = (() => {
         const step = scaledPeriod(150, speed);
         const headQ = Math.floor((now * 256) / step);
         const lapLen = count * 256;
-        const background = nscale8Video(n > 1 ? colors[0] : BLACK, 130);
-        const tail = [255, 190, 120, 0];
+        const background = n > 1 ? colors[0] : BLACK;
+        const tail = [255, 115, 38, 0];
         for (let i = 0; i < count; i++) {
           const a = headQ - i * 256;
           let lap = Math.floor(a / lapLen);
@@ -116,7 +130,7 @@ const TreeEffects = (() => {
             level = k < 3 ? lerp8by8(tail[k], tail[k + 1], d & 0xff) : 0;
           }
           const head = n > 1 ? colors[1 + (lap % (n - 1))] : colors[0];
-          leds[i] = blend(background, head, level);
+          leds[i] = mixLinear(background, 128, head, level);
         }
         break;
       }

@@ -1,5 +1,7 @@
 #include "Effects.h"
 
+#include <math.h>
+
 namespace {
 
 // Deterministic integer hash - identical on every tree, so "random" twinkles
@@ -25,6 +27,41 @@ uint8_t phase8(int64_t nowMs, uint32_t periodMs) {
 
 uint32_t cycleIndex(int64_t nowMs, uint32_t periodMs) {
   return static_cast<uint32_t>(nowMs / periodMs);
+}
+
+// ---- Linear light ----------------------------------------------------------
+// Effect colours are perceptual (gamma 2.8 is applied in ledOutput()). Moving
+// light has to be cross-faded in LINEAR light, though: a perceptual 50 %
+// blend is only ~14 % of the light, so a dot gliding from one LED to the next
+// would dim in between and look like it switches off.
+uint16_t gLinear[256];  // perceptual 8 bit -> linear 0..65535
+bool gLinearReady = false;
+
+void initLinear() {
+  for (int i = 0; i < 256; i++) gLinear[i] = static_cast<uint16_t>(powf(i / 255.0f, 2.8f) * 65535.0f + 0.5f);
+  gLinearReady = true;
+}
+
+uint8_t toPerceptual(uint32_t lin) {
+  // largest p with gLinear[p] <= lin, then the nearer neighbour
+  if (lin == 0) return 0;  // the table starts with several zeros
+  uint8_t p = 0;
+  for (uint8_t bit = 0x80; bit; bit >>= 1) {
+    if (gLinear[p | bit] <= lin) p |= bit;
+  }
+  if (p < 255 && gLinear[p + 1] - lin < lin - gLinear[p]) p++;
+  return p;
+}
+
+// background * bgScale/255 + head * w/255, all in linear light.
+CRGB mixLinear(const CRGB& background, uint8_t bgScale, const CRGB& head, uint8_t w) {
+  CRGB out;
+  for (uint8_t c = 0; c < 3; c++) {
+    uint32_t bg = static_cast<uint32_t>(gLinear[background.raw[c]]) * bgScale / 255;
+    uint32_t lin = (bg * (255 - w) + static_cast<uint32_t>(gLinear[head.raw[c]]) * w) / 255;
+    out.raw[c] = toPerceptual(lin);
+  }
+  return out;
 }
 
 const CRGB& colorAt(const TreeState& s, uint32_t index) {
@@ -72,9 +109,11 @@ void renderChase(const TreeState& s, CRGB* leds, uint16_t count, int64_t now) {
   // With >1 colour: first colour is the background, the head cycles through
   // the remaining colours lap by lap.
   CRGB background = s.colorCount > 1 ? s.colors[0] : CRGB::Black;
-  background.nscale8_video(130);
-  // Level 0, 1, 2, 3 LEDs behind the head (interpolated in between).
-  constexpr uint8_t kTail[] = {255, 190, 120, 0};
+  constexpr uint8_t kBackground = 128;  // half the light of the background colour
+  // Linear light 0, 1, 2, 3 LEDs behind the head (interpolated in between).
+  // Head + tail always add up to the same amount of light.
+  constexpr uint8_t kTail[] = {255, 115, 38, 0};
+  if (!gLinearReady) initLinear();
   for (uint16_t i = 0; i < count; i++) {
     int64_t a = headQ - static_cast<int64_t>(i) * 256;
     int64_t lap = a / lapLen;
@@ -93,7 +132,7 @@ void renderChase(const TreeState& s, CRGB* leds, uint16_t count, int64_t now) {
       level = k < 3 ? lerp8by8(kTail[k], kTail[k + 1], d & 0xFF) : 0;
     }
     CRGB head = s.colorCount > 1 ? s.colors[1 + lap % (s.colorCount - 1)] : s.colors[0];
-    leds[i] = blend(background, head, level);
+    leds[i] = mixLinear(background, kBackground, head, level);
   }
 }
 

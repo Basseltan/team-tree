@@ -3,7 +3,7 @@
 // shows up on the next start; the cache is only used offline. The pinned
 // mqtt.js from unpkg never changes and is served cache-first.
 // Bump CACHE when changing web files so installed apps refresh their copy.
-const CACHE = 'team-tree-v6';
+const CACHE = 'team-tree-v7';
 const ASSETS = [
   './',
   './index.html',

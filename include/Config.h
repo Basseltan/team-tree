@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-#define FW_VERSION "1.2.6"
+#define FW_VERSION "1.2.7"
 
 constexpr uint16_t kNumLeds = 15;
 
