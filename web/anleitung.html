@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Team-Tree Kurzanleitung</title>
+<meta name="description" content="So richtest du deinen Team-Tree ein und bedienst ihn.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap">
+<style>
+/* Layout: green brand hero, then a single 720px reading column of white panels;
+   tools (stepper, button simulator, LED decoder) sit inline where they are explained. */
+:root {
+  --bg: #fcfcfc;
+  --surface: #ffffff;
+  --subtle: #f4f4f5;
+  --line: #e8eaeb;
+  --ink: #1d2a39;
+  --muted: #6d7379;
+  --brand: #00826f;
+  --brand-deep: #135f5a;
+  --brand-ink: #0e3637;
+  --brand-text: #00705f;
+  --accent: #f3db00;
+  --on-brand: #fcfcfc;
+  --warn: #b45309;
+  --led-off: #2a3644;
+  --font-display: "Montserrat", "Segoe UI", Arial, sans-serif;
+  --font-body: "Host Grotesk", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111b26; --surface: #182533; --subtle: #1d2a39; --line: #2c3b4c;
+    --ink: #eef1f3; --muted: #a7acb1; --brand: #00826f; --brand-deep: #135f5a;
+    --brand-ink: #0e3637; --brand-text: #3cc4ad; --accent: #f3db00; --on-brand: #fcfcfc;
+    --warn: #f1b034; --led-off: #0b121a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111b26; --surface: #182533; --subtle: #1d2a39; --line: #2c3b4c;
+  --ink: #eef1f3; --muted: #a7acb1; --brand: #00826f; --brand-deep: #135f5a;
+  --brand-ink: #0e3637; --brand-text: #3cc4ad; --accent: #f3db00; --on-brand: #fcfcfc;
+  --warn: #f1b034; --led-off: #0b121a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 17px/1.6 var(--font-body);
+}
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; }
+h3 { font-size: 1.1rem; font-weight: 700; }
+p { margin: 0; }
+a { color: var(--brand-text); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.wrap {
+  max-width: 760px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.eyebrow {
+  font: 600 0.78rem/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--brand-text);
+}
+
+/* Hero */
+.hero { background: linear-gradient(135deg, var(--brand) 0%, var(--brand-deep) 100%); color: var(--on-brand); }
+.hero .wrap { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; padding-block: 48px 40px; }
+.hero .eyebrow { color: var(--accent); }
+.hero h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); font-weight: 800; margin-top: 10px; }
+.hero p { margin-top: 14px; max-width: 34ch; font-size: 1.1rem; opacity: 0.92; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer;
+  padding: 12px 22px; border-radius: 999px; font-weight: 600; text-decoration: none;
+}
+.btn-accent { background: var(--accent); color: #1d2a39; }
+.btn-ghost { background: transparent; color: var(--on-brand); box-shadow: inset 0 0 0 2px rgba(252,252,252,.7); }
+.btn-ghost:hover { background: rgba(252,252,252,.12); }
+.btn-accent:hover { filter: brightness(1.05); }
+.hero-tree { width: 150px; }
+.hero-tree figcaption { text-align: center; font-size: 0.85rem; opacity: .85; margin-top: 6px; min-height: 1.4em; }
+
+/* Mini tree drawing */
+.tree { display: block; width: 100%; height: auto; }
+.tree .shade { fill: rgba(14,54,55,.45); stroke: rgba(252,252,252,.55); stroke-width: 1.5; }
+.panel .tree .shade { fill: var(--subtle); stroke: var(--line); }
+.tree .foot { fill: rgba(252,252,252,.85); }
+.panel .tree .foot { fill: var(--ink); opacity: .85; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; padding-block: 48px 64px; }
+section { min-width: 0; }
+section > header { display: grid; gap: 8px; margin-bottom: 20px; }
+section > header p { color: var(--muted); max-width: 60ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+
+/* Stepper */
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; padding: 0; list-style: none; }
+.steps button {
+  width: 100%; display: grid; gap: 4px; justify-items: start; text-align: left; cursor: pointer;
+  background: var(--subtle); border: 0; border-radius: 12px; padding: 12px; min-height: 76px;
+}
+.steps .num { font: 800 0.85rem/1 var(--font-display); color: var(--muted); }
+.steps .lbl { font-weight: 600; line-height: 1.25; font-size: .95rem; }
+.steps button[aria-selected="true"] { background: var(--brand); color: var(--on-brand); }
+.steps button[aria-selected="true"] .num { color: var(--accent); }
+.steps button.done .num::after { content: " ✓"; }
+.step-body { display: grid; gap: 14px; }
+.step-body ol, .step-body ul { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+.step-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 20px; }
+.btn-line { background: transparent; box-shadow: inset 0 0 0 2px var(--line); color: var(--ink); }
+.btn-brand { background: var(--brand); color: var(--on-brand); }
+.btn[disabled] { opacity: .4; cursor: default; }
+.tabs { display: inline-flex; background: var(--subtle); border-radius: 999px; padding: 4px; gap: 4px; }
+.tabs button { border: 0; background: transparent; padding: 6px 16px; border-radius: 999px; cursor: pointer; font-weight: 600; }
+.tabs button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.note { border-left: 4px solid var(--accent); background: var(--subtle); padding: 12px 14px; border-radius: 0 10px 10px 0; font-size: .95rem; }
+.note.warn { border-color: var(--warn); }
+.copy { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.copy code { font: 500 .95rem/1.4 ui-monospace, Consolas, monospace; background: var(--subtle); padding: 8px 12px; border-radius: 8px; overflow-wrap: anywhere; }
+.copy button { border: 0; background: var(--subtle); padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+kbd { font: 600 .85em var(--font-body); border: 1px solid var(--line); border-bottom-width: 2px; padding: 1px 6px; border-radius: 6px; background: var(--surface); }
+
+/* App explorer */
+.explorer { display: grid; grid-template-columns: 170px 1fr; gap: 24px; align-items: start; }
+.explorer .tree { max-width: 170px; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  border: 0; cursor: pointer; border-radius: 999px; padding: 8px 14px; background: var(--subtle);
+  display: inline-flex; gap: 8px; align-items: center; font-weight: 500; font-size: .95rem;
+}
+.chip .sw { display: inline-flex; }
+.chip .sw i { width: 10px; height: 10px; border-radius: 50%; margin-left: -3px; box-shadow: 0 0 0 1.5px var(--surface); }
+.chip[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); }
+.chip[aria-pressed="true"] .sw i { box-shadow: 0 0 0 1.5px var(--brand); }
+.explain { margin-top: 18px; display: grid; gap: 10px; }
+.explain dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: .95rem; }
+.explain dt { font-weight: 600; }
+.explain dd { margin: 0; color: var(--muted); }
+.range { display: grid; gap: 4px; }
+.range label { display: flex; justify-content: space-between; font-weight: 600; font-size: .95rem; }
+.range input { width: 100%; accent-color: var(--brand); }
+.controls { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+
+/* BOOT simulator */
+.sim { display: grid; grid-template-columns: 200px 1fr; gap: 28px; align-items: center; }
+.boot {
+  width: 170px; height: 170px; border-radius: 50%; border: 0; cursor: pointer; position: relative;
+  background: var(--subtle); touch-action: none; user-select: none; -webkit-user-select: none;
+  display: grid; place-items: center; margin: 0 auto;
+}
+.boot svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.boot .track { fill: none; stroke: var(--line); stroke-width: 10; }
+.boot .seg { fill: none; stroke-width: 10; }
+.boot .prog { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.boot .cap { display: grid; place-items: center; gap: 2px; z-index: 1; }
+.boot .cap b { font: 800 1.2rem var(--font-display); }
+.boot .cap span { font: 500 .9rem var(--font-body); color: var(--muted); font-variant-numeric: tabular-nums; }
+.boot.down { background: var(--line); }
+.zones { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.zones li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--subtle); align-items: baseline; transition: background .15s, color .15s; }
+.zones li b { font-variant-numeric: tabular-nums; }
+.zones li.on { background: var(--brand); color: var(--on-brand); }
+.sim-result { min-height: 3.2em; margin-top: 14px; font-weight: 500; }
+
+/* LED decoder */
+.signals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.signal { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.strip { display: grid; grid-template-rows: repeat(15, 6px); gap: 3px; justify-items: center; background: var(--brand-ink); border-radius: 8px; padding: 6px 0; }
+.strip i { width: 6px; height: 6px; border-radius: 50%; background: var(--led-off); }
+.signal h3 { font-size: 1rem; }
+.signal p { font-size: .9rem; color: var(--muted); margin-top: 4px; }
+
+/* FAQ */
+details { border-bottom: 1px solid var(--line); }
+details:first-of-type { border-top: 1px solid var(--line); }
+summary { cursor: pointer; padding: 16px 32px 16px 0; font-weight: 600; list-style: none; position: relative; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; position: absolute; right: 4px; top: 12px; font: 600 1.4rem var(--font-display); color: var(--brand-text); }
+details[open] summary::after { content: "–"; }
+details > div { padding: 0 0 18px; color: var(--muted); display: grid; gap: 8px; }
+.faq-search { width: 100%; padding: 12px 16px; border-radius: 999px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; margin-bottom: 12px; }
+.faq-search:focus { border-color: var(--brand); outline: none; }
+
+footer.site { background: var(--brand-ink); color: #d2d4d7; font-size: .9rem; }
+footer.site .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+@media (max-width: 640px) {
+  .signals { grid-template-columns: 1fr; }
+  .hero .wrap { grid-template-columns: 1fr; }
+  .hero-tree { width: 120px; justify-self: center; order: -1; }
+  .steps { grid-template-columns: repeat(2, 1fr); }
+  .explorer, .sim { grid-template-columns: 1fr; }
+  .explorer .tree { margin: 0 auto; max-width: 140px; }
+  .controls { grid-template-columns: 1fr; }
+  .panel { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">TR-EDX2 · Kurzanleitung</span>
+      <h1>Dein Team-Tree</h1>
+      <p>Ein Baum auf jedem Schreibtisch, eine Farbe für alle. In zehn Minuten leuchtet deiner im Takt mit dem Team.</p>
+      <div class="hero-actions">
+        <a class="btn btn-accent" href="#start">Jetzt einrichten</a>
+        <a class="btn btn-ghost" href="./">Zur App</a>
+      </div>
+    </div>
+    <figure class="hero-tree" style="margin:0">
+      <svg class="tree" id="heroTree" viewBox="0 0 120 170" aria-label="Vorschau des Baums"></svg>
+      <figcaption id="heroCaption"></figcaption>
+    </figure>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <section id="start" aria-labelledby="h-start">
+    <header>
+      <span class="eyebrow">Einrichtung</span>
+      <h2 id="h-start">In vier Schritten startklar</h2>
+      <p>Du brauchst den Baum, ein USB-C-Kabel mit Handy-Netzteil, dein Handy und das Team-Passwort.</p>
+    </header>
+    <div class="panel">
+      <ol class="steps" role="tablist" id="steps"></ol>
+      <div id="stepPanels">
+        <div class="step-body" role="tabpanel" data-step="0">
+          <h3>Baum aufstellen</h3>
+          <ol>
+            <li>Stell den Baum auf einen Platz, an dem dein Handy gutes WLAN hat. Der kleine Funkchip im Sockel hört nur 2,4&nbsp;GHz.</li>
+            <li>Steck das USB-C-Kabel hinten in den Sockel und das Netzteil in die Steckdose. Ein USB-Anschluss am Monitor oder Laptop reicht auch, der Baum braucht höchstens 0,4&nbsp;A.</li>
+            <li>Nach wenigen Sekunden leuchtet er. Beim allerersten Start blinkt die <b>oberste LED blau</b>: Er wartet auf dein WLAN.</li>
+          </ol>
+          <p class="note">Der Baum merkt sich das letzte Farbmuster. Ohne Internet leuchtet er einfach damit weiter.</p>
+        </div>
+        <div class="step-body" role="tabpanel" data-step="1" hidden>
+          <h3>WLAN verbinden</h3>
+          <ol>
+            <li>Öffne am Handy die WLAN-Einstellungen und verbinde dich mit dem Netz <b>Team-Tree-xxxx</b>. Die vier Zeichen sind bei jedem Baum anders.</li>
+            <li>Die Einrichtungsseite öffnet sich von selbst. Falls nicht, ruf im Browser <code>192.168.4.1</code> auf.</li>
+            <li>Tipp auf <b>Configure WiFi</b>, wähl dein WLAN, gib das Passwort ein und tipp auf <b>Save</b>.</li>
+            <li>Der Hotspot verschwindet, die blaue LED hört auf zu blinken und der Baum zeigt die Farben des Teams.</li>
+          </ol>
+          <p class="note warn">Netze mit Anmeldeseite (Hotel, Gäste-WLAN) oder mit Benutzername und Passwort (Firmen-WLAN mit Zertifikat) funktionieren nicht. Ein normales Heim-WLAN oder der Hotspot deines Handys geht immer.</p>
+        </div>
+        <div class="step-body" role="tabpanel" data-step="2" hidden>
+          <h3>App installieren</h3>
+          <p>Die App ist eine Webseite, die sich wie eine App auf den Startbildschirm legen lässt. Kein App Store, kein Konto.</p>
+          <div class="copy">
+            <code id="appUrl">https://basseltan.github.io/team-tree/</code>
+            <button type="button" data-copy="appUrl">Kopieren</button>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Handy-System">
+            <button type="button" role="tab" aria-selected="true" data-os="ios">iPhone</button>
+            <button type="button" role="tab" aria-selected="false" data-os="android">Android</button>
+          </div>
+          <ol data-os-panel="ios">
+            <li>Link in <b>Safari</b> öffnen.</li>
+            <li>Unten auf <b>Teilen</b> tippen (Quadrat mit Pfeil nach oben).</li>
+            <li><b>Zum Home-Bildschirm</b> wählen und mit <b>Hinzufügen</b> bestätigen.</li>
+          </ol>
+          <ol data-os-panel="android" hidden>
+            <li>Link in <b>Chrome</b> öffnen.</li>
+            <li>Oben rechts auf das Menü <kbd>⋮</kbd> tippen.</li>
+            <li><b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b> wählen.</li>
+          </ol>
+        </div>
+        <div class="step-body" role="tabpanel" data-step="3" hidden>
+          <h3>Anmelden</h3>
+          <ol>
+            <li>App öffnen und deinen <b>Namen</b> eintragen. Er erscheint bei den anderen als „zuletzt geändert von …“.</li>
+            <li>Das <b>Team-Passwort</b> eingeben. Du bekommst es persönlich vom Team-Tree-Admin. Bitte nicht weitergeben oder in Chats posten.</li>
+            <li>Oben rechts steht dann <b>Online</b>. In der Liste „Bäume“ siehst du alle Bäume, die gerade verbunden sind, auch deinen.</li>
+          </ol>
+          <p class="note">Die App trennt sich 15 Sekunden, nachdem du sie verlässt. Das spart Verbindungsminuten beim kostenlosen Server. Beim nächsten Öffnen ist sie sofort wieder da.</p>
+        </div>
+      </div>
+      <div class="step-nav">
+        <button type="button" class="btn btn-line" id="prevStep">Zurück</button>
+        <button type="button" class="btn btn-brand" id="nextStep">Weiter</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-app">
+    <header>
+      <span class="eyebrow">Bedienung</span>
+      <h2 id="h-app">Eine Farbe für alle Bäume</h2>
+      <p>Was du in der App einstellst, zeigen sofort alle Bäume des Teams, im selben Takt bis auf die Millisekunde. Probier die Vorlagen hier aus. Diese Vorschau ändert nichts an den echten Bäumen.</p>
+    </header>
+    <div class="panel">
+      <div class="explorer">
+        <svg class="tree" id="demoTree" viewBox="0 0 120 170" aria-label="Vorschau"></svg>
+        <div>
+          <div class="presets" id="presets"></div>
+          <div class="controls">
+            <div class="range">
+              <label for="speed"><span>Tempo</span><output id="speedOut">5</output></label>
+              <input type="range" id="speed" min="1" max="10" value="5">
+            </div>
+            <div class="range">
+              <label for="bright"><span>Helligkeit</span><output id="brightOut">70 %</output></label>
+              <input type="range" id="bright" min="10" max="100" step="5" value="70">
+            </div>
+          </div>
+          <p class="explain" id="presetInfo"></p>
+        </div>
+      </div>
+      <div class="explain" style="margin-top:24px">
+        <h3>Was die App sonst noch kann</h3>
+        <dl>
+          <dt>Effekt</dt><dd>Statisch, Atmen, Wechsel, Regenbogen, Lauflicht, Funkeln, Kerzen oder Aus.</dd>
+          <dt>Farben</dt><dd>Bis zu sechs eigene Farben. Was du am Bildschirm siehst, zeigen auch die LEDs.</dd>
+          <dt>Bäume</dt><dd>Wer gerade online ist, mit Firmware-Version und WLAN-Empfang.</dd>
+          <dt>Spielregel</dt><dd>Jede Änderung sehen alle. Bitte kein Dauer-Stroboskop während der Meetings.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-boot">
+    <header>
+      <span class="eyebrow">Taste am Sockel</span>
+      <h2 id="h-boot">Die BOOT-Taste</h2>
+      <p>Unter dem Sockel sind zwei kleine Löcher, beschriftet mit <b>BOOT</b> und <b>RST</b>. Drück mit einer Kugelschreibermine hinein. RST startet den Baum nur neu. Was BOOT macht, hängt davon ab, wie lange du drückst. Probier es hier aus: gedrückt halten und loslassen.</p>
+    </header>
+    <div class="panel">
+      <div class="sim">
+        <button type="button" class="boot" id="boot" aria-describedby="simResult">
+          <svg viewBox="0 0 170 170" aria-hidden="true">
+            <circle class="track" cx="85" cy="85" r="78"></circle>
+            <circle class="seg" id="seg1" cx="85" cy="85" r="78"></circle>
+            <circle class="seg" id="seg2" cx="85" cy="85" r="78"></circle>
+            <circle class="seg" id="seg3" cx="85" cy="85" r="78"></circle>
+            <circle class="prog" id="prog" cx="85" cy="85" r="66"></circle>
+          </svg>
+          <span class="cap"><b>BOOT</b><span id="secs">0,0 s</span></span>
+        </button>
+        <div>
+          <ul class="zones" id="zones">
+            <li data-z="0"><b>kurz</b><span>LEDs aus oder wieder an. Gilt nur für deinen Baum.</span></li>
+            <li data-z="1"><b>2 bis 5 s</b><span>WLAN-Einrichtung öffnen, z.&nbsp;B. nach einem Umzug oder neuem Router.</span></li>
+            <li data-z="2"><b>ab 5 s</b><span>Werkseinstellung: WLAN, Name und letztes Farbmuster werden gelöscht.</span></li>
+          </ul>
+          <p class="sim-result" id="simResult" aria-live="polite">Halte die Taste gedrückt.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-led">
+    <header>
+      <span class="eyebrow">Lichtzeichen</span>
+      <h2 id="h-led">Was dir der Baum sagen will</h2>
+      <p>Der Baum hat kein Display. Wenn etwas Besonderes los ist, zeigt er es mit den LEDs.</p>
+    </header>
+    <div class="signals">
+      <div class="signal"><div class="strip" data-sig="portal"></div><div><h3>Oben blinkt es blau</h3><p>WLAN-Einrichtung ist offen. Verbinde dich mit „Team-Tree-xxxx“ (Schritt 2).</p></div></div>
+      <div class="signal"><div class="strip" data-sig="ota"></div><div><h3>Grüner Balken wächst</h3><p>Ein Update wird geladen. Nicht ausstecken, nach etwa einer Minute startet er neu.</p></div></div>
+      <div class="signal"><div class="strip" data-sig="off"></div><div><h3>Alles dunkel</h3><p>Kurz BOOT gedrückt, oder jemand hat „Aus“ gewählt. Ein kurzer Druck schaltet deinen Baum wieder ein.</p></div></div>
+      <div class="signal"><div class="strip" data-sig="normal"></div><div><h3>Farben laufen</h3><p>Alles in Ordnung. Ohne Internet zeigt er das zuletzt empfangene Muster.</p></div></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-faq">
+    <header>
+      <span class="eyebrow">Hilfe</span>
+      <h2 id="h-faq">Wenn etwas hakt</h2>
+    </header>
+    <input class="faq-search" id="faqSearch" type="search" placeholder="Suchen, z. B. WLAN, offline, Update" aria-label="Hilfe durchsuchen">
+    <div id="faq">
+      <details><summary>Der Baum blinkt blau, obwohl das WLAN schon eingerichtet war</summary><div>
+        <p>Er hat dein WLAN 45 Sekunden lang nicht erreicht und öffnet deshalb die Einrichtung. Nach drei Minuten ohne Eingabe versucht er es von selbst erneut.</p>
+        <p>Hat sich das WLAN-Passwort geändert, verbinde dich mit „Team-Tree-xxxx“ und trag es neu ein.</p></div></details>
+      <details><summary>Ich habe ein neues WLAN (Umzug, neuer Router)</summary><div>
+        <p>BOOT 2 bis 5 Sekunden halten, dann loslassen. Die oberste LED blinkt blau, weiter wie in Schritt 2.</p></div></details>
+      <details><summary>Die App zeigt „Offline“</summary><div>
+        <p>Tipp auf „Offline“, um neu zu verbinden. Klappt das nicht, prüf die Internetverbindung des Handys.</p>
+        <p>Erscheint beim Anmelden ein Fehler, ist meist das Passwort falsch. Über „Abmelden“ unten in der App kannst du es neu eingeben.</p></div></details>
+      <details><summary>Mein Baum fehlt in der Liste „Bäume“</summary><div>
+        <p>Er ist nicht mit dem Internet verbunden. Blinkt er blau, fehlt das WLAN. Leuchtet er normal, warte eine Minute. Nach einem Neustart meldet er sich nach etwa 20 Sekunden.</p></div></details>
+      <details><summary>Die Farben sehen anders aus als bei den Kollegen</summary><div>
+        <p>Alle Bäume rechnen mit derselben Internet-Uhrzeit und laufen synchron. Direkt nach dem Einstecken holt er sich erst die Uhrzeit, danach passt alles.</p>
+        <p>Sieht dein Baum dauerhaft anders aus, hast du ihn vielleicht per BOOT-Taste ausgeschaltet. Ein kurzer Druck schaltet ihn wieder ein.</p></div></details>
+      <details><summary>Wie bekommt der Baum Updates?</summary><div>
+        <p>Automatisch über das Internet. Du siehst dabei einen grünen Balken, danach startet er neu. Ist der Baum gerade aus, holt er das Update beim nächsten Einschalten.</p></div></details>
+      <details><summary>Kann ich etwas kaputt machen?</summary><div>
+        <p>Nein. Selbst die Werkseinstellung (BOOT ab 5 s) löscht nur WLAN, Name und Farbmuster. Danach richtest du ihn wie in Schritt 2 neu ein.</p>
+        <p>Bitte den Schirm nicht mit Gewalt abziehen. Er steckt nur auf einem Kragen am Sockel und lässt sich gerade nach oben abheben.</p></div></details>
+      <details><summary>Welches Netzteil brauche ich?</summary><div>
+        <p>Jedes USB-Netzteil mit USB-C-Kabel. Der Baum begrenzt sich selbst auf 0,4 A, ein USB-Port am Laptop oder Monitor reicht also.</p></div></details>
+      <p id="faqEmpty" hidden>Nichts gefunden. Frag gern direkt beim Team-Tree-Admin nach.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Team-Tree · TR-EDX2 · Weihnachten 2026</span>
+    <a href="./" style="color:inherit">Zur App</a>
+  </div>
+</footer>
+
+<script src="effects.js"></script>
+<script>
+'use strict';
+(() => {
+  const NUM = 15;
+  const PRESETS = [
+    { label: 'Kerzenschein', info: 'Jede LED flackert wie eine eigene Kerze.', state: { mode: 'candle', colors: ['#ff9329', '#ff5a08'], speed: 5 } },
+    { label: 'Vaillant', info: 'Grüner Baum, ein helles Licht läuft von unten nach oben.', state: { mode: 'chase', colors: ['#00917e', '#80c8bf'], speed: 4 } },
+    { label: 'Weihnachten', info: 'Rot und Grün, dazwischen funkelt es warmweiß.', state: { mode: 'twinkle', colors: ['#ff0000', '#00b020', '#ff9329'], speed: 5 } },
+    { label: 'Goldlauf', info: 'Gold und Orange laufen abwechselnd hoch.', state: { mode: 'chase', colors: ['#5a1a00', '#ffb000', '#ff6a00'], speed: 6 } },
+    { label: 'Sonnenuntergang', info: 'Blendet langsam zwischen Rot, Pink und Orange.', state: { mode: 'fade', colors: ['#ff4000', '#ff0040', '#ff9000'], speed: 3 } },
+    { label: 'Glut', info: 'Atmet ruhig zwischen Orange und Rot.', state: { mode: 'breathe', colors: ['#ff5000', '#c81400'], speed: 3 } },
+    { label: 'Winter', info: 'Blautöne mit weißem Funkeln.', state: { mode: 'twinkle', colors: ['#1030ff', '#40a0ff', '#ffffff'], speed: 4 } },
+    { label: 'Regenbogen', info: 'Alle Farben wandern durch den Baum.', state: { mode: 'rainbow', colors: ['#ffffff'], speed: 5 } },
+  ];
+  const hasFx = typeof TreeEffects !== 'undefined';
+
+  // ---- Tree drawing: shade outline + 15 LEDs on a straight strip (LED 0 at the bottom)
+  const NS = 'http://www.w3.org/2000/svg';
+  function buildTree(svg) {
+    const shade = document.createElementNS(NS, 'path');
+    shade.setAttribute('class', 'shade');
+    shade.setAttribute('d', 'M60 6 L74 34 L68 34 L86 66 L78 66 L98 102 L88 102 L110 142 L10 142 L32 102 L22 102 L42 66 L34 66 L52 34 L46 34 Z');
+    svg.appendChild(shade);
+    const foot = document.createElementNS(NS, 'rect');
+    foot.setAttribute('class', 'foot');
+    Object.entries({ x: 22, y: 146, width: 76, height: 20, rx: 4 }).forEach(([k, v]) => foot.setAttribute(k, v));
+    svg.appendChild(foot);
+    const leds = [];
+    for (let i = 0; i < NUM; i++) {
+      const c = document.createElementNS(NS, 'circle');
+      const y = 134 - i * 7.8;
+      c.setAttribute('cx', 60 + (134 - y) * 0.05);
+      c.setAttribute('cy', y);
+      c.setAttribute('r', 3.4);
+      c.setAttribute('fill', '#2a3644');
+      svg.appendChild(c);
+      leds.push(c);
+    }
+    return leds;
+  }
+  const rgb = (c, b) => {
+    // Perceptual colours with a brightness factor; brighten dim colours a little for screen.
+    const f = b / 100;
+    return `rgb(${Math.round(c[0] * f)},${Math.round(c[1] * f)},${Math.round(c[2] * f)})`;
+  };
+  const glow = (c) => (c[0] + c[1] + c[2] > 60 ? `drop-shadow(0 0 3px rgb(${c[0]},${c[1]},${c[2]}))` : 'none');
+
+  const heroLeds = buildTree(document.getElementById('heroTree'));
+  const demoLeds = buildTree(document.getElementById('demoTree'));
+  let heroIdx = 0, heroSince = 0;
+  let demo = { ...PRESETS[1].state, brightness: 70 };
+
+  function paint(leds, state, now) {
+    if (!hasFx) return;
+    const frame = TreeEffects.render(state, NUM, now);
+    for (let i = 0; i < NUM; i++) {
+      const c = frame[i];
+      leds[i].setAttribute('fill', c[0] + c[1] + c[2] < 6 ? '#2a3644' : rgb(c, state.brightness ?? 80));
+      leds[i].style.filter = glow(c);
+    }
+  }
+
+  // ---- Presets
+  const presetBox = document.getElementById('presets');
+  const info = document.getElementById('presetInfo');
+  PRESETS.forEach((p, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', idx === 1);
+    const sw = document.createElement('span'); sw.className = 'sw';
+    (p.state.mode === 'rainbow' ? ['#ff0000', '#00ff00', '#0000ff'] : p.state.colors).forEach((c) => {
+      const i = document.createElement('i'); i.style.background = c; sw.appendChild(i);
+    });
+    b.append(sw, document.createTextNode(p.label));
+    b.addEventListener('click', () => {
+      presetBox.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', x === b));
+      demo = { ...p.state, brightness: demo.brightness };
+      speed.value = p.state.speed; speedOut.textContent = p.state.speed;
+      info.textContent = p.info;
+    });
+    presetBox.appendChild(b);
+  });
+  info.textContent = PRESETS[1].info;
+  const speed = document.getElementById('speed'), speedOut = document.getElementById('speedOut');
+  const bright = document.getElementById('bright'), brightOut = document.getElementById('brightOut');
+  speed.value = demo.speed; speedOut.textContent = demo.speed;
+  speed.addEventListener('input', () => { demo.speed = +speed.value; speedOut.textContent = speed.value; });
+  bright.addEventListener('input', () => { demo.brightness = +bright.value; brightOut.textContent = bright.value + ' %'; });
+
+  const heroCaption = document.getElementById('heroCaption');
+  function loop(t) {
+    const now = Date.now();
+    if (now - heroSince > 6000) { heroIdx = (heroIdx + 1) % PRESETS.length; heroSince = now; heroCaption.textContent = PRESETS[heroIdx].label; }
+    paint(heroLeds, { ...PRESETS[heroIdx].state, brightness: 100 }, now);
+    paint(demoLeds, demo, now);
+    requestAnimationFrame(loop);
+  }
+  heroIdx = 1; heroSince = Date.now(); heroCaption.textContent = PRESETS[1].label;
+  if (hasFx) requestAnimationFrame(loop);
+
+  // ---- Stepper
+  const stepNames = ['Baum aufstellen', 'WLAN verbinden', 'App installieren', 'Anmelden'];
+  const stepList = document.getElementById('steps');
+  const panels = [...document.querySelectorAll('[data-step]')];
+  let step = 0;
+  const stepBtns = stepNames.map((n, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'tab');
+    b.innerHTML = `<span class="num">Schritt ${i + 1}</span><span class="lbl">${n}</span>`;
+    b.addEventListener('click', () => show(i));
+    li.appendChild(b); stepList.appendChild(li);
+    return b;
+  });
+  const prev = document.getElementById('prevStep'), next = document.getElementById('nextStep');
+  function show(i) {
+    step = i;
+    stepBtns.forEach((b, k) => { b.setAttribute('aria-selected', k === i); b.classList.toggle('done', k < i); });
+    panels.forEach((p, k) => (p.hidden = k !== i));
+    prev.disabled = i === 0;
+    next.textContent = i === stepNames.length - 1 ? 'Fertig' : 'Weiter';
+  }
+  prev.addEventListener('click', () => step > 0 && show(step - 1));
+  next.addEventListener('click', () => {
+    if (step < stepNames.length - 1) show(step + 1);
+    else { stepBtns.forEach((b) => b.classList.add('done')); next.textContent = 'Viel Spaß!'; }
+  });
+  show(0);
+
+  document.querySelectorAll('[data-os]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-os]').forEach((x) => x.setAttribute('aria-selected', x === b));
+    document.querySelectorAll('[data-os-panel]').forEach((p) => (p.hidden = p.dataset.osPanel !== b.dataset.os));
+  }));
+  if (/android/i.test(navigator.userAgent)) document.querySelector('[data-os="android"]').click();
+
+  document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => {
+    const el = document.getElementById(b.dataset.copy);
+    const done = () => { b.textContent = 'Kopiert'; setTimeout(() => (b.textContent = 'Kopieren'), 1500); };
+    const fallback = () => { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+    try { navigator.clipboard.writeText(el.textContent).then(done, fallback); } catch (e) { fallback(); }
+  }));
+
+  // ---- BOOT simulator (2 s / 5 s thresholds as in the firmware)
+  const boot = document.getElementById('boot'), secs = document.getElementById('secs');
+  const prog = document.getElementById('prog'), result = document.getElementById('simResult');
+  const zones = [...document.querySelectorAll('#zones li')];
+  const R1 = 78, C1 = 2 * Math.PI * R1, R2 = 66, C2 = 2 * Math.PI * R2, MAX = 7;
+  const seg = (id, from, to, color) => {
+    const s = document.getElementById(id);
+    s.style.stroke = color;
+    s.setAttribute('stroke-dasharray', `${(C1 * (to - from)) / MAX - 3} ${C1}`);
+    s.setAttribute('stroke-dashoffset', -(C1 * from) / MAX);
+  };
+  seg('seg1', 0, 2, 'var(--muted)');
+  seg('seg2', 2, 5, 'var(--brand)');
+  seg('seg3', 5, 7, 'var(--warn)');
+  prog.setAttribute('stroke-dasharray', `0 ${C2}`);
+  let t0 = 0, raf = 0, pressed = false;
+  const zoneOf = (s) => (s < 2 ? 0 : s < 5 ? 1 : 2);
+  const outcome = [
+    'Kurz gedrückt: Die LEDs gehen aus. Noch ein kurzer Druck, und sie sind wieder an.',
+    'Losgelassen nach 2 bis 5 s: Die oberste LED blinkt blau, die WLAN-Einrichtung ist offen.',
+    'Ab 5 s: Werkseinstellung. Der Baum startet neu und wartet auf ein WLAN.',
+  ];
+  function tick() {
+    const s = (performance.now() - t0) / 1000;
+    secs.textContent = s.toFixed(1).replace('.', ',') + ' s';
+    prog.setAttribute('stroke-dasharray', `${(C2 * Math.min(s, MAX)) / MAX} ${C2}`);
+    const z = zoneOf(s);
+    zones.forEach((li, k) => li.classList.toggle('on', k === z));
+    result.textContent = ['Jetzt loslassen = LEDs aus/an', 'Jetzt loslassen = WLAN-Einrichtung', 'Jetzt loslassen = Werkseinstellung'][z];
+    raf = requestAnimationFrame(tick);
+  }
+  function down(e) {
+    if (pressed) return;
+    pressed = true; e.preventDefault(); boot.classList.add('down');
+    t0 = performance.now(); raf = requestAnimationFrame(tick);
+  }
+  function up() {
+    if (!pressed) return;
+    pressed = false; cancelAnimationFrame(raf); boot.classList.remove('down');
+    result.textContent = outcome[zoneOf((performance.now() - t0) / 1000)];
+  }
+  boot.addEventListener('pointerdown', (e) => { boot.setPointerCapture(e.pointerId); down(e); });
+  boot.addEventListener('pointerup', up);
+  boot.addEventListener('pointercancel', up);
+  boot.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) down(e); });
+  boot.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') up(); });
+  boot.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // ---- LED signals
+  const strips = {};
+  document.querySelectorAll('.strip').forEach((s) => {
+    const dots = [];
+    for (let i = 0; i < NUM; i++) { const d = document.createElement('i'); s.prepend(d); dots.push(d); }
+    strips[s.dataset.sig] = dots;  // dots[0] is the bottom LED
+  });
+  const off = 'var(--led-off)';
+  function signals() {
+    const ms = Date.now();
+    strips.portal.forEach((d, i) => (d.style.background = i === NUM - 1 && Math.floor(ms / 500) % 2 ? '#2f6bff' : off));
+    const lit = Math.floor(((ms % 6000) / 6000) * NUM);
+    strips.ota.forEach((d, i) => (d.style.background = i < lit ? '#20c040' : off));
+    strips.off.forEach((d) => (d.style.background = off));
+    if (hasFx) {
+      const f = TreeEffects.render({ mode: 'chase', colors: ['#00917e', '#80c8bf'], speed: 4 }, NUM, ms);
+      strips.normal.forEach((d, i) => (d.style.background = `rgb(${f[i].join(',')})`));
+    }
+    setTimeout(signals, 50);
+  }
+  signals();
+
+  // ---- FAQ filter
+  const search = document.getElementById('faqSearch'), items = [...document.querySelectorAll('#faq details')];
+  const empty = document.getElementById('faqEmpty');
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    let n = 0;
+    items.forEach((d) => { const hit = !q || d.textContent.toLowerCase().includes(q); d.hidden = !hit; if (hit) n++; if (q && hit) d.open = true; });
+    empty.hidden = n > 0;
+  });
+})();
+</script>
+</body>
+</html>
