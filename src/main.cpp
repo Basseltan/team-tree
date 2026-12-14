@@ -12,6 +12,7 @@
 // BOOT button: short press = LEDs on/off, hold 2-5 s = open config portal,
 // hold >= 5 s = factory reset (WiFi + settings; broker credentials stay).
 // Also active during the boot-time WiFi search (last LED blinks orange).
+// While held, the strip previews the action: last LED blue = portal, all red = reset.
 //
 // Broker credentials live in their own NVS namespace ("broker"). USB builds
 // compile them in from include/secrets.h and write them there; release builds
@@ -69,6 +70,9 @@ SemaphoreHandle_t gStateMutex = nullptr;
 volatile bool gLocalOff = false;
 volatile bool gPortalActive = false;
 volatile bool gWifiConnecting = false;  // boot-time connect loop in setupWifi()
+// What releasing the held BOOT button would do (shown on the strip).
+constexpr uint8_t kHoldNone = 0, kHoldPortal = 1, kHoldReset = 2;
+volatile uint8_t gHoldStage = kHoldNone;
 
 // ---- Loop task only ------------------------------------------------------
 Preferences gPrefs;   // namespace "tree": name, last state (cleared by factory reset)
@@ -154,6 +158,15 @@ void ledTask(void*) {
     } else if (gWifiConnecting && ota < 0) {
       // Fast orange blink on the last LED while searching for the WiFi.
       gFrame[kNumLeds - 1] = (millis() / 250) % 2 ? CRGB(255, 96, 0) : CRGB::Black;
+      brightness = max<uint8_t>(brightness, 60);
+    }
+    // While BOOT is held, preview what releasing it will do.
+    uint8_t hold = gHoldStage;
+    if (hold == kHoldReset) {
+      fill_solid(gFrame, kNumLeds, CRGB::Red);
+      brightness = 80;
+    } else if (hold == kHoldPortal) {
+      gFrame[kNumLeds - 1] = CRGB::Blue;
       brightness = max<uint8_t>(brightness, 60);
     }
     ledOutput(gFrame, gLeds, kNumLeds, brightness);
@@ -447,6 +460,12 @@ void handleButton() {
     lastRaw = raw;
     lastChange = millis();
   }
+  if (stable == LOW) {
+    uint32_t heldSoFar = millis() - pressedAt;
+    gHoldStage = heldSoFar >= kLongPressMs   ? kHoldReset
+                 : heldSoFar >= kPortalHoldMs ? kHoldPortal
+                                              : kHoldNone;
+  }
   if (millis() - lastChange < kDebounceMs || raw == stable) return;
   stable = raw;
 
@@ -457,6 +476,7 @@ void handleButton() {
   }
   digitalWrite(PIN_ONBOARD_LED, HIGH);
   uint32_t held = millis() - pressedAt;
+  if (held < kLongPressMs) gHoldStage = kHoldNone;  // reset: stay red until restart
   if (held >= kLongPressMs) {
     factoryReset();
   } else if (held >= kPortalHoldMs) {

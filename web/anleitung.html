@@ -167,7 +167,8 @@ kbd { font: 600 .85em var(--font-body); border: 1px solid var(--line); border-bo
 .zones li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--subtle); align-items: baseline; transition: background .15s, color .15s; }
 .zones li b { font-variant-numeric: tabular-nums; }
 .zones li.on { background: var(--brand); color: var(--on-brand); }
-.sim-result { min-height: 3.2em; margin-top: 14px; font-weight: 500; }
+.sim-out { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: center; margin-top: 14px; }
+.sim-result { min-height: 3.2em; font-weight: 500; }
 
 /* LED decoder */
 .signals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -350,10 +351,10 @@ footer.site .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify
         <div>
           <ul class="zones" id="zones">
             <li data-z="0"><b>kurz</b><span>LEDs aus oder wieder an. Gilt nur für deinen Baum.</span></li>
-            <li data-z="1"><b>2 bis 5 s</b><span>WLAN-Einrichtung öffnen, z.&nbsp;B. nach einem Umzug oder neuem Router.</span></li>
-            <li data-z="2"><b>ab 5 s</b><span>Werkseinstellung: WLAN, Name und letztes Farbmuster werden gelöscht.</span></li>
+            <li data-z="1"><b>2 bis 5 s</b><span>WLAN-Einrichtung öffnen, z.&nbsp;B. nach einem Umzug oder neuem Router. Beim Halten leuchtet oben eine LED blau.</span></li>
+            <li data-z="2"><b>ab 5 s</b><span>Werkseinstellung: WLAN, Name und letztes Farbmuster werden gelöscht. Beim Halten leuchtet der ganze Baum rot.</span></li>
           </ul>
-          <p class="sim-result" id="simResult" aria-live="polite">Halte die Taste gedrückt.</p>
+          <div class="sim-out"><div class="strip" data-sig="hold" aria-hidden="true"></div><p class="sim-result" id="simResult" aria-live="polite">Halte die Taste gedrückt. Der Baum zeigt dir schon vor dem Loslassen, was passieren wird.</p></div>
         </div>
       </div>
     </div>
@@ -570,7 +571,7 @@ footer.site .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify
   seg('seg2', 2, 5, 'var(--brand)');
   seg('seg3', 5, 7, 'var(--warn)');
   prog.setAttribute('stroke-dasharray', `0 ${C2}`);
-  let t0 = 0, raf = 0, pressed = false;
+  let t0 = 0, raf = 0, pressed = false, simZone = -1;
   const zoneOf = (s) => (s < 2 ? 0 : s < 5 ? 1 : 2);
   const outcome = [
     'Kurz gedrückt: Die LEDs gehen aus. Noch ein kurzer Druck, und sie sind wieder an.',
@@ -583,6 +584,7 @@ footer.site .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify
     prog.setAttribute('stroke-dasharray', `${(C2 * Math.min(s, MAX)) / MAX} ${C2}`);
     const z = zoneOf(s);
     zones.forEach((li, k) => li.classList.toggle('on', k === z));
+    simZone = z;
     result.textContent = ['Jetzt loslassen = LEDs aus/an', 'Jetzt loslassen = WLAN-Einrichtung', 'Jetzt loslassen = Werkseinstellung'][z];
     raf = requestAnimationFrame(tick);
   }
@@ -594,6 +596,7 @@ footer.site .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify
   function up() {
     if (!pressed) return;
     pressed = false; cancelAnimationFrame(raf); boot.classList.remove('down');
+    simZone = -1;
     result.textContent = outcome[zoneOf((performance.now() - t0) / 1000)];
   }
   boot.addEventListener('pointerdown', (e) => { boot.setPointerCapture(e.pointerId); down(e); });
@@ -621,6 +624,7 @@ footer.site .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify
     if (hasFx) {
       const f = TreeEffects.render({ mode: 'chase', colors: ['#00917e', '#80c8bf'], speed: 4 }, NUM, ms);
       strips.normal.forEach((d, i) => (d.style.background = `rgb(${f[i].join(',')})`));
+      strips.hold.forEach((d, i) => (d.style.background = simZone === 2 ? '#ff2020' : simZone === 1 && i === NUM - 1 ? '#2f6bff' : `rgb(${f[i].join(',')})`));
     }
     setTimeout(signals, 50);
   }
