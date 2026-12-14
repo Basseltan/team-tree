@@ -11,6 +11,7 @@
 //
 // BOOT button: short press = LEDs on/off, hold 2-5 s = open config portal,
 // hold >= 5 s = factory reset (WiFi + settings; broker credentials stay).
+// Also active during the boot-time WiFi search (last LED blinks orange).
 //
 // Broker credentials live in their own NVS namespace ("broker"). USB builds
 // compile them in from include/secrets.h and write them there; release builds
@@ -67,6 +68,7 @@ TreeState gState;
 SemaphoreHandle_t gStateMutex = nullptr;
 volatile bool gLocalOff = false;
 volatile bool gPortalActive = false;
+volatile bool gWifiConnecting = false;  // boot-time connect loop in setupWifi()
 
 // ---- Loop task only ------------------------------------------------------
 Preferences gPrefs;   // namespace "tree": name, last state (cleared by factory reset)
@@ -148,6 +150,10 @@ void ledTask(void*) {
     if (gPortalActive && ota < 0) {
       // Blink the last LED blue while the config portal is open.
       gFrame[kNumLeds - 1] = (millis() / 500) % 2 ? CRGB::Blue : CRGB::Black;
+      brightness = max<uint8_t>(brightness, 60);
+    } else if (gWifiConnecting && ota < 0) {
+      // Fast orange blink on the last LED while searching for the WiFi.
+      gFrame[kNumLeds - 1] = (millis() / 250) % 2 ? CRGB(255, 96, 0) : CRGB::Black;
       brightness = max<uint8_t>(brightness, 60);
     }
     ledOutput(gFrame, gLeds, kNumLeds, brightness);
@@ -327,7 +333,21 @@ void startPortal() {
   Serial.printf("[wifi] config portal '%s' opened\n", apName().c_str());
   gWm.setConfigPortalTimeout(gWm.getWiFiIsSaved() ? kPortalTimeoutSec : 0);
   gWm.startConfigPortal(apName().c_str());
+  gPortalActive = true;
   applyTxPower();
+}
+
+void handleButton();
+
+bool portalRequested() { return gWm.getConfigPortalActive(); }
+
+// delay() that keeps polling the BOOT button (debounce needs repeated calls).
+void waitWithButton(uint32_t ms) {
+  uint32_t start = millis();
+  while (millis() - start < ms) {
+    handleButton();
+    delay(10);
+  }
 }
 
 void setupWifi() {
@@ -358,19 +378,25 @@ void setupWifi() {
     // the router often rejects the first attempt (reason 202 AUTH_FAIL,
     // then 39 TIMEOUT). WiFiManager then opens the portal at once, and the
     // core's auto-reconnect ignores exactly these reasons. So: retry.
+    // The BOOT button stays active meanwhile: holding it 2-5 s opens the
+    // portal at once, >= 5 s resets (both used to be ignored for 45 s).
+    gWifiConnecting = true;
     uint32_t start = millis();
     while (!connected && millis() - start < kWifiConnectTimeoutMs) {
       WiFi.begin();
       applyTxPower();
       uint32_t attempt = millis();
-      while (WiFi.status() != WL_CONNECTED && millis() - attempt < 8000) delay(100);
-      connected = WiFi.status() == WL_CONNECTED;
-      if (!connected) {
-        WiFi.disconnect();
-        delay(500);
+      while (WiFi.status() != WL_CONNECTED && millis() - attempt < 8000 && !portalRequested()) {
+        waitWithButton(100);
       }
+      connected = WiFi.status() == WL_CONNECTED;
+      if (connected || portalRequested()) break;
+      WiFi.disconnect();
+      waitWithButton(500);
+      if (portalRequested()) break;
     }
-    if (!connected) startPortal();
+    gWifiConnecting = false;
+    if (!connected && !gWm.getConfigPortalActive()) startPortal();
   } else {
     connected = gWm.autoConnect(apName().c_str());  // opens the portal
   }

@@ -366,6 +366,7 @@ footer.site .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify
       <p>Der Baum hat kein Display. Wenn etwas Besonderes los ist, zeigt er es mit den LEDs.</p>
     </header>
     <div class="signals">
+      <div class="signal"><div class="strip" data-sig="search"></div><div><h3>Oben blinkt es schnell orange</h3><p>Der Baum sucht nach dem Einstecken dein WLAN, höchstens 45 Sekunden. Klappt es nicht, öffnet er danach selbst die WLAN-Einrichtung.</p></div></div>
       <div class="signal"><div class="strip" data-sig="portal"></div><div><h3>Oben blinkt es blau</h3><p>WLAN-Einrichtung ist offen. Verbinde dich mit „Team-Tree-xxxx“ (Schritt 2).</p></div></div>
       <div class="signal"><div class="strip" data-sig="ota"></div><div><h3>Grüner Balken wächst</h3><p>Ein Update wird geladen. Nicht ausstecken, nach etwa einer Minute startet er neu.</p></div></div>
       <div class="signal"><div class="strip" data-sig="off"></div><div><h3>Alles dunkel</h3><p>Kurz BOOT gedrückt, oder jemand hat „Aus“ gewählt. Ein kurzer Druck schaltet deinen Baum wieder ein.</p></div></div>
@@ -612,6 +613,7 @@ footer.site .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify
   const off = 'var(--led-off)';
   function signals() {
     const ms = Date.now();
+    strips.search.forEach((d, i) => (d.style.background = i === NUM - 1 && Math.floor(ms / 250) % 2 ? '#ff6000' : off));
     strips.portal.forEach((d, i) => (d.style.background = i === NUM - 1 && Math.floor(ms / 500) % 2 ? '#2f6bff' : off));
     const lit = Math.floor(((ms % 6000) / 6000) * NUM);
     strips.ota.forEach((d, i) => (d.style.background = i < lit ? '#20c040' : off));
