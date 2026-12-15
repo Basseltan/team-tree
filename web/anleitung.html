@@ -334,7 +334,7 @@ footer.site .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify
     <header>
       <span class="eyebrow">Taste am Sockel</span>
       <h2 id="h-boot">Die BOOT-Taste</h2>
-      <p>Unter dem Sockel sind zwei kleine Löcher, beschriftet mit <b>BOOT</b> und <b>RST</b>. Drück mit einer Kugelschreibermine hinein. RST startet den Baum nur neu. Was BOOT macht, hängt davon ab, wie lange du drückst. Probier es hier aus: gedrückt halten und loslassen.</p>
+      <p>Unter dem Sockel sind zwei kleine Löcher, beschriftet mit <b>BOOT</b> und <b>RST</b>. Drück mit einer Kugelschreibermine hinein. RST startet den Baum nur neu. Was BOOT macht, hängt davon ab, wie lange du drückst. Ausgeführt wird es erst beim Loslassen. Probier es hier aus: gedrückt halten und loslassen.</p>
     </header>
     <div class="panel">
       <div class="sim">
@@ -351,8 +351,8 @@ footer.site .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify
         <div>
           <ul class="zones" id="zones">
             <li data-z="0"><b>kurz</b><span>LEDs aus oder wieder an. Gilt nur für deinen Baum.</span></li>
-            <li data-z="1"><b>2 bis 5 s</b><span>WLAN-Einrichtung öffnen, z.&nbsp;B. nach einem Umzug oder neuem Router. Beim Halten leuchtet oben eine LED blau.</span></li>
-            <li data-z="2"><b>ab 5 s</b><span>Werkseinstellung: WLAN, Name und letztes Farbmuster werden gelöscht. Beim Halten leuchtet der ganze Baum rot.</span></li>
+            <li data-z="1"><b>2 bis 5 s</b><span>WLAN-Einrichtung öffnen, z.&nbsp;B. nach einem Umzug oder neuem Router. Es wird nichts gelöscht, das alte WLAN bleibt, bis du ein neues einträgst. Beim Halten leuchtet oben eine LED blau.</span></li>
+            <li data-z="2"><b>ab 5 s</b><span>Werkseinstellung: WLAN, Name und letztes Farbmuster werden gelöscht. Im Team bleibt der Baum trotzdem. Beim Halten leuchtet der ganze Baum rot.</span></li>
           </ul>
           <div class="sim-out"><div class="strip" data-sig="hold" aria-hidden="true"></div><p class="sim-result" id="simResult" aria-live="polite">Halte die Taste gedrückt. Der Baum zeigt dir schon vor dem Loslassen, was passieren wird.</p></div>
         </div>
@@ -386,7 +386,7 @@ footer.site .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify
         <p>Er hat dein WLAN 45 Sekunden lang nicht erreicht und öffnet deshalb die Einrichtung. Nach drei Minuten ohne Eingabe versucht er es von selbst erneut.</p>
         <p>Hat sich das WLAN-Passwort geändert, verbinde dich mit „Team-Tree-xxxx“ und trag es neu ein.</p></div></details>
       <details><summary>Ich habe ein neues WLAN (Umzug, neuer Router)</summary><div>
-        <p>BOOT 2 bis 5 Sekunden halten, dann loslassen. Die oberste LED blinkt blau, weiter wie in Schritt 2.</p></div></details>
+        <p>BOOT 2 bis 5 Sekunden halten, bis oben eine LED blau leuchtet, dann loslassen. Die oberste LED blinkt blau, weiter wie in Schritt 2. Dabei wird nichts gelöscht.</p></div></details>
       <details><summary>Die App zeigt „Offline“</summary><div>
         <p>Tipp auf „Offline“, um neu zu verbinden. Klappt das nicht, prüf die Internetverbindung des Handys.</p>
         <p>Erscheint beim Anmelden ein Fehler, ist meist das Passwort falsch. Über „Abmelden“ unten in der App kannst du es neu eingeben.</p></div></details>
@@ -398,7 +398,7 @@ footer.site .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify
       <details><summary>Wie bekommt der Baum Updates?</summary><div>
         <p>Automatisch über das Internet. Du siehst dabei einen grünen Balken, danach startet er neu. Ist der Baum gerade aus, holt er das Update beim nächsten Einschalten.</p></div></details>
       <details><summary>Kann ich etwas kaputt machen?</summary><div>
-        <p>Nein. Selbst die Werkseinstellung (BOOT ab 5 s) löscht nur WLAN, Name und Farbmuster. Danach richtest du ihn wie in Schritt 2 neu ein.</p>
+        <p>Nein. Selbst die Werkseinstellung (BOOT ab 5 s) löscht nur WLAN, Name und Farbmuster. Die Verbindung zum Team bleibt gespeichert: Nach der WLAN-Einrichtung wie in Schritt 2 läuft er sofort wieder mit, ohne Passwort und ohne neues Aufspielen.</p>
         <p>Bitte den Schirm nicht mit Gewalt abziehen. Er steckt nur auf einem Kragen am Sockel und lässt sich gerade nach oben abheben.</p></div></details>
       <details><summary>Welches Netzteil brauche ich?</summary><div>
         <p>Jedes USB-Netzteil mit USB-C-Kabel. Der Baum begrenzt sich selbst auf 0,4 A, ein USB-Port am Laptop oder Monitor reicht also.</p></div></details>

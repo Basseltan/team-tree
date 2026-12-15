@@ -4,7 +4,7 @@
 // vendored (web/vendor/, verified against the npm registry), so the app
 // loads no third-party code at runtime.
 // Bump CACHE when changing web files so installed apps refresh their copy.
-const CACHE = 'team-tree-v11';
+const CACHE = 'team-tree-v12';
 const ASSETS = [
   './',
   './index.html',
