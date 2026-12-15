@@ -1,9 +1,10 @@
 // Offline shell. Own files are fetched network-first (revalidated against
 // the server, bypassing the 10 min HTTP cache of GitHub Pages), so a deploy
-// shows up on the next start; the cache is only used offline. The pinned
-// mqtt.js from unpkg never changes and is served cache-first.
+// shows up on the next start; the cache is only used offline. mqtt.js is
+// vendored (web/vendor/, verified against the npm registry), so the app
+// loads no third-party code at runtime.
 // Bump CACHE when changing web files so installed apps refresh their copy.
-const CACHE = 'team-tree-v10';
+const CACHE = 'team-tree-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -13,7 +14,7 @@ const ASSETS = [
   './anleitung.html',
   './manifest.webmanifest',
   './icon.svg',
-  'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
+  './vendor/mqtt-5.10.1.min.js',
 ];
 
 self.addEventListener('install', (event) => {

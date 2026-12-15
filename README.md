@@ -62,7 +62,7 @@ brightness in 16 bit and dithers back to 8 bit at 200 fps
 
 ## Web app (smartphone remote)
 
-[web/](web/) is a dependency-free PWA (plain HTML/JS, mqtt.js from unpkg). It
+[web/](web/) is a dependency-free PWA (plain HTML/JS, mqtt.js 5.10.1 vendored in web/vendor/, MIT). It
 connects as user `remote` via MQTT over WebSocket (`wss://...:8084/mqtt`),
 publishes the retained state and lists all trees from their status topics.
 The preview uses a JS port of the effects ([web/effects.js](web/effects.js)) and
